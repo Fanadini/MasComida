@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/app/generated/prisma
+
+# SQLite database (datos locales, no subir al repo)
+*.db
+*.db-shm
+*.db-wal
+
+# Prisma / AI editor folders generados automáticamente
+.agents/
+.windsurf/
+skills-lock.json
