@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" role="img" aria-label="Perro y gato junto a un plato de alimento">
+  <!-- fondo -->
+  <circle cx="245" cy="205" r="175" fill="#EDE96A" opacity=".16"/>
+  <circle cx="245" cy="205" r="135" fill="#EDE96A" opacity=".18"/>
+  <g fill="#EDE96A" opacity=".55">
+    <circle cx="70" cy="90" r="6"/><circle cx="420" cy="70" r="4"/><circle cx="440" cy="250" r="7"/><circle cx="45" cy="270" r="4"/>
+  </g>
+  <!-- huellitas -->
+  <g fill="#EDE96A" opacity=".5">
+    <g transform="translate(395 135) rotate(20) scale(.9)"><ellipse cx="0" cy="8" rx="10" ry="8"/><circle cx="-11" cy="-6" r="4.5"/><circle cx="-4" cy="-12" r="4.5"/><circle cx="5" cy="-12" r="4.5"/><circle cx="12" cy="-5" r="4.5"/></g>
+    <g transform="translate(80 175) rotate(-18) scale(.75)"><ellipse cx="0" cy="8" rx="10" ry="8"/><circle cx="-11" cy="-6" r="4.5"/><circle cx="-4" cy="-12" r="4.5"/><circle cx="5" cy="-12" r="4.5"/><circle cx="12" cy="-5" r="4.5"/></g>
+  </g>
+
+  <!-- PERRO -->
+  <g stroke="#FAF3B0" stroke-width="7" stroke-linejoin="round">
+    <path d="M118 330 C112 262 128 228 178 224 C228 228 244 262 238 330 Z" fill="#4A2275"/>
+    <path d="M110 120 C70 120 58 190 82 228 C96 248 122 236 126 206 Z" fill="#3D1A6E"/>
+    <path d="M246 120 C286 120 298 190 274 228 C260 248 234 236 230 206 Z" fill="#3D1A6E"/>
+    <path d="M178 92 C238 92 262 140 260 188 C258 240 222 268 178 268 C134 268 98 240 96 188 C94 140 118 92 178 92 Z" fill="#6B35A6"/>
+  </g>
+  <ellipse cx="178" cy="222" rx="50" ry="38" fill="#FAF3B0"/>
+  <circle cx="146" cy="170" r="11" fill="#1E0F38"/><circle cx="210" cy="170" r="11" fill="#1E0F38"/>
+  <circle cx="149" cy="166" r="3.5" fill="#fff"/><circle cx="213" cy="166" r="3.5" fill="#fff"/>
+  <path d="M162 200 C162 190 194 190 194 200 C194 210 184 216 178 216 C172 216 162 210 162 200 Z" fill="#1E0F38"/>
+  <path d="M178 216 L178 228 M160 230 C168 240 188 240 196 230" stroke="#1E0F38" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <path d="M170 236 C170 254 186 254 186 236 Z" fill="#F28FB8"/>
+
+  <!-- GATO -->
+  <g stroke="#FAF3B0" stroke-width="7" stroke-linejoin="round">
+    <path d="M262 330 C258 274 276 248 318 246 C360 248 378 274 374 330 Z" fill="#4A2275"/>
+    <path d="M262 170 L264 98 L306 140 Z" fill="#6B35A6"/>
+    <path d="M374 170 L372 98 L330 140 Z" fill="#6B35A6"/>
+    <path d="M318 132 C366 132 388 164 386 202 C384 244 354 266 318 266 C282 266 252 244 250 202 C248 164 270 132 318 132 Z" fill="#6B35A6"/>
+  </g>
+  <path d="M272 112 L278 138 L295 142 Z M364 112 L358 138 L341 142 Z" fill="#F28FB8" opacity=".85"/>
+  <path d="M286 192 C292 182 304 182 308 192" stroke="#1E0F38" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M328 192 C332 182 344 182 350 192" stroke="#1E0F38" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M310 212 L326 212 L318 222 Z" fill="#F28FB8" stroke="#F28FB8" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M318 222 C318 232 306 236 302 228 M318 222 C318 232 330 236 334 228" stroke="#FAF3B0" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <g stroke="#FAF3B0" stroke-width="3" stroke-linecap="round" opacity=".9">
+    <path d="M296 218 L262 212 M296 226 L264 232"/><path d="M340 218 L374 212 M340 226 L372 232"/>
+  </g>
+
+  <!-- PLATO -->
+  <g>
+    <ellipse cx="246" cy="316" rx="92" ry="20" fill="#B06A1F"/>
+    <g fill="#C9822E" stroke="#8A4F14" stroke-width="2">
+      <circle cx="190" cy="312" r="10"/><circle cx="212" cy="304" r="11"/><circle cx="236" cy="300" r="11"/><circle cx="260" cy="301" r="11"/>
+      <circle cx="284" cy="305" r="11"/><circle cx="304" cy="312" r="10"/><circle cx="224" cy="314" r="10"/><circle cx="250" cy="312" r="10"/><circle cx="276" cy="314" r="10"/>
+    </g>
+    <path d="M148 316 C152 360 182 376 246 376 C310 376 340 360 344 316 C320 330 172 330 148 316 Z" fill="#EDE96A" stroke="#3D1A6E" stroke-width="6" stroke-linejoin="round"/>
+    <g fill="#5B2D8E" transform="translate(246 350)">
+      <ellipse cx="0" cy="5" rx="9" ry="7"/><circle cx="-10" cy="-6" r="4"/><circle cx="-3.5" cy="-11" r="4"/><circle cx="4" cy="-11" r="4"/><circle cx="10.5" cy="-5" r="4"/>
+    </g>
+  </g>
+</svg>
