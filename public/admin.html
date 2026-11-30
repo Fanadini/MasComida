@@ -97,6 +97,10 @@
   .switch input { width:auto; }
 
   .badge { font-size:.7rem; font-weight:800; padding:2px 7px; border-radius:10px; background:#FFF4D6; color:var(--warn); white-space:nowrap; }
+  .badge.rojo { background:#FDE8E6; color:var(--bad); }
+  .thumb-btn { border:none; background:none; padding:0; position:relative; border-radius:8px; }
+  .thumb-btn:hover::after { content:'📷'; position:absolute; inset:0; background:rgba(61,26,110,.55); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; }
+  .thumb-btn .thumb { outline:2px dashed transparent; }
   .badge.gris { background:#eee; color:#555; }
   .resumen-imp { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:14px 0; }
   .resumen-imp div { background:var(--fondo); border-radius:10px; padding:10px 12px; font-size:.85rem; color:var(--suave); }
@@ -175,12 +179,12 @@
         <select id="fCat" onchange="renderProductos()"><option value="">Todas las categorías</option><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="higiene">Higiene</option><option value="salud">Salud</option><option value="accesorio">Accesorio</option><option value="otros">Otros</option></select>
         <select id="fVis" onchange="renderProductos()">
           <option value="">Todos</option><option value="visibles">Visibles en tienda</option><option value="ocultos">Ocultos</option>
-          <option value="sinprov">Sin stock del proveedor</option><option value="manual">Con precio manual</option>
+          <option value="sinprov">Sin stock del proveedor</option><option value="manual">Con precio manual</option><option value="sinimg">Sin imagen (no se publican)</option>
         </select>
         <button class="btn sm sec" onclick="visibilidadFiltrados(true)">👁 Mostrar filtrados</button>
         <button class="btn sm sec" onclick="visibilidadFiltrados(false)">🙈 Ocultar filtrados</button>
       </div>
-      <p style="color:var(--suave);font-size:.85rem;margin-bottom:10px;"><span id="cuentaProd"></span> Precio = costo + margen. Si cambiás el precio a mano queda marcado <span class="badge">manual</span> y la lista no lo pisa (↺ lo vuelve a automático). Stock vacío = no se controla.</p>
+      <p style="color:var(--suave);font-size:.85rem;margin-bottom:10px;"><span id="cuentaProd"></span> 📷 Tocá la miniatura para subir la imagen: <b>sin imagen el producto no se publica</b>. Precio = costo + margen. Si cambiás el precio a mano queda marcado <span class="badge">manual</span> y la lista no lo pisa (↺ lo vuelve a automático). Stock vacío = no se controla.</p>
       <div class="tabla-wrap"><table>
         <thead><tr><th></th><th>Producto</th><th>Categoría</th><th class="num">Costo</th><th class="num">Margen %</th><th class="num">Precio venta</th><th class="num">Stock</th><th>Visible</th><th></th></tr></thead>
         <tbody id="tProductos"></tbody>
@@ -195,7 +199,8 @@
   <div class="campo"><label>Imagen</label>
     <div class="img-drop"><div id="mpImgPrev"></div>
       <div><input type="file" id="mpFile" accept="image/png,image/jpeg,image/webp" onchange="subirImagen(this)">
-      <div style="font-size:.8rem;color:var(--suave);margin-top:6px;" id="mpImgEstado">JPG, PNG o WEBP. Se achica automáticamente.</div></div>
+      <div style="font-size:.8rem;color:var(--suave);margin-top:6px;" id="mpImgEstado">JPG, PNG o WEBP. Se achica automáticamente.</div>
+      <button type="button" class="btn sm peligro" style="margin-top:6px" onclick="imgUrl = null; previewImg()">Quitar imagen</button></div>
     </div>
   </div>
   <div class="campo"><label>Nombre *</label><input id="mpNombre" required></div>
@@ -244,7 +249,7 @@
   <div class="campo"><input type="file" id="impFile" accept=".xlsx,.xls" onchange="leerArchivo(this)"></div>
   <div class="grid2">
     <div class="campo"><label>Margen para productos nuevos (%)</label><input id="impMargen" type="number" value="35" step="0.1"></div>
-    <div class="campo" style="display:flex;align-items:flex-end"><label class="switch"><input type="checkbox" id="impPublicar"> Publicar productos nuevos en la tienda</label></div>
+    <div class="campo" style="display:flex;align-items:flex-end"><label class="switch"><input type="checkbox" id="impPublicar"> Publicar productos nuevos (se ven en la tienda cuando tengan imagen)</label></div>
   </div>
   <div id="impPreview"></div>
   <div class="acciones">
@@ -395,15 +400,15 @@
     return productos.filter(p => (!q || (p.nombre + ' ' + (p.marca || '') + ' ' + (p.presentacion || '')).toLowerCase().includes(q)) &&
       (!cat || p.categoria === cat) &&
       (!vis || (vis === 'visibles' && p.activo) || (vis === 'ocultos' && !p.activo) ||
-        (vis === 'sinprov' && !p.disponible_proveedor) || (vis === 'manual' && p.precio_manual)));
+        (vis === 'sinprov' && !p.disponible_proveedor) || (vis === 'manual' && p.precio_manual) || (vis === 'sinimg' && !p.imagen_url)));
   }
   function renderProductos() {
     const lista = filtrarProductos();
     $('cuentaProd').textContent = lista.length > MAX_FILAS ? `Mostrando ${MAX_FILAS} de ${lista.length} (usá el buscador o los filtros).` : `${lista.length} productos.`;
     $('tProductos').innerHTML = lista.length ? lista.slice(0, MAX_FILAS).map(p => `
       <tr class="${p.activo ? '' : 'inactivo'}">
-        <td>${thumb(p)}</td>
-        <td><b>${esc(p.nombre)}</b> ${p.disponible_proveedor === false ? '<span class="badge gris">sin stock prov.</span>' : ''}<br><small style="color:var(--suave)">${esc(p.marca || '')} ${p.presentacion ? '· ' + esc(p.presentacion) : ''}</small></td>
+        <td><button class="thumb-btn" title="${p.imagen_url ? 'Cambiar imagen' : 'Subir imagen'}" onclick="elegirImagen(${p.id})">${thumb(p)}</button></td>
+        <td><b>${esc(p.nombre)}</b> ${p.disponible_proveedor === false ? '<span class="badge gris">sin stock prov.</span>' : ''} ${!p.imagen_url ? '<span class="badge rojo">sin imagen · no se publica</span>' : ''}<br><small style="color:var(--suave)">${esc(p.marca || '')} ${p.presentacion ? '· ' + esc(p.presentacion) : ''}</small></td>
         <td>${EMOJI[p.categoria] || ''} ${esc(p.categoria)} · ${ANIMAL[p.animal] || ''}</td>
         <td class="num">${p.costo != null ? plata(p.costo) : '—'}</td>
         <td class="num"><input class="inline" type="number" min="0" step="0.1" value="${Number(p.margen ?? 35)}" onchange="cambioRapido(${p.id}, 'margen', this)" style="width:70px"></td>
@@ -472,6 +477,22 @@
       imgUrl = url; previewImg(); $('mpImgEstado').textContent = '✅ Imagen lista';
     } catch (e) { $('mpImgEstado').textContent = '❌ ' + e.message; }
     $('mpGuardar').disabled = false;
+  }
+  // Subir imagen directo desde la tabla (click en la miniatura)
+  function elegirImagen(id) {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp';
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      toast('⏳ Subiendo imagen...');
+      try {
+        const { url } = await api('/imagenes', { method:'POST', body: JSON.stringify({ nombre: f.name, contenido: await achicar(f) }) });
+        const upd = await api('/productos/' + id, { method:'PUT', body: JSON.stringify({ imagen_url: url }) });
+        productos = productos.map(p => p.id === id ? upd : p);
+        renderProductos(); toast(upd.activo ? '✅ Imagen cargada · publicado' : '✅ Imagen cargada (el producto está oculto)');
+      } catch (e) { toast('❌ ' + e.message); }
+    };
+    inp.click();
   }
   async function guardarProducto(e) {
     e.preventDefault();

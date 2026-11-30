@@ -44,7 +44,7 @@ function limpiarProducto(body) {
 app.get('/api/productos', wrap(async (req, res) => {
   const { data, error } = await supabase.from('productos')
     .select('id,nombre,marca,categoria,animal,descripcion,presentacion,precio,stock,imagen_url,disponible_proveedor')
-    .eq('activo', true).gt('precio', 0).order('categoria').order('nombre');
+    .eq('activo', true).gt('precio', 0).not('imagen_url', 'is', null).order('categoria').order('nombre');
   if (error) throw error;
   res.json(data);
 }));
@@ -64,6 +64,7 @@ app.post('/crear-pedido', wrap(async (req, res) => {
     const qty = parseInt(i.qty, 10);
     if (!p) throw fail(400, 'Un producto ya no está disponible');
     if (!(qty > 0)) throw fail(400, 'Cantidad inválida');
+    if (!p.imagen_url) throw fail(400, `${p.nombre} no está publicado`);
     if (!p.disponible_proveedor || !(Number(p.precio) > 0)) throw fail(400, `${p.nombre} está sin stock`);
     if (p.stock !== null && p.stock < qty) throw fail(400, `Sin stock suficiente de ${p.nombre} (quedan ${p.stock})`);
     return { id: p.id, title: `${p.nombre}${p.presentacion ? ' ' + p.presentacion : ''}`, quantity: qty, unit_price: Number(p.precio) };
