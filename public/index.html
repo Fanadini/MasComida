@@ -114,6 +114,31 @@
   .track-link { color:#fff; font-weight:700; font-size:.85rem; text-decoration:none; white-space:nowrap; opacity:.9; }
   @media (max-width: 600px) { .track-link { display:none; } }
   .product-card { cursor: pointer; }
+  /* Menú desplegable */
+  .menu { max-width: 1100px; margin: 0 auto; position: relative; }
+  .menu-barra { display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; }
+  .menu-barra::-webkit-scrollbar { display: none; }
+  .menu-item { background: none; border: none; color: rgba(255,255,255,.9); font-family: 'Nunito', sans-serif; font-weight: 700; font-size: .95rem; padding: 8px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .menu-item span { font-size: .75rem; opacity: .8; display: inline-block; transition: transform .2s; }
+  .menu-item:hover, .menu-item.abierto { background: rgba(255,255,255,.14); color: #fff; }
+  .menu-item.abierto span { transform: rotate(180deg); }
+  .menu-envio { margin-left: auto; color: var(--amarillo); font-weight: 700; font-size: .85rem; white-space: nowrap; padding-left: 12px; }
+  .menu-panel { display: none; position: absolute; left: 0; right: 0; top: 100%; background: #fff; border-radius: 0 0 var(--radio) var(--radio); box-shadow: 0 18px 40px rgba(61,26,110,.25); padding: 22px 26px; z-index: 120; max-height: 75vh; overflow-y: auto; }
+  .menu-panel.abierto { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 20px 26px; }
+  .menu-col h4 { font-family: 'Baloo 2', cursive; color: var(--violeta); font-size: 1rem; margin-bottom: 6px; cursor: pointer; }
+  .menu-col h4:hover { text-decoration: underline; }
+  .menu-col a { display: block; color: var(--texto); text-decoration: none; padding: 4px 0; font-size: .92rem; cursor: pointer; }
+  .menu-col a:hover { color: var(--violeta); padding-left: 4px; transition: padding .15s; }
+  .menu-col a small { color: var(--texto-suave); }
+  .menu-ver-todo { grid-column: 1 / -1; border-top: 1px solid var(--violeta-suave); padding-top: 12px; }
+  .menu-ver-todo a { color: var(--violeta); font-weight: 800; text-decoration: none; cursor: pointer; }
+  #filtroActivo, #productsGrid { scroll-margin-top: 140px; }
+  .filtro-activo { display: none; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--violeta-suave); border-radius: 14px; padding: 10px 14px; margin-bottom: 18px; font-weight: 700; color: var(--violeta-oscuro); }
+  .filtro-activo button { background: #fff; border: none; border-radius: 50px; padding: 5px 12px; font-family: inherit; font-weight: 700; color: var(--violeta); cursor: pointer; }
+  @media (max-width: 600px) {
+    .menu-envio { display: none; }
+    .menu-panel.abierto { grid-template-columns: 1fr 1fr; padding: 16px; gap: 14px 16px; position: fixed; top: auto; left: 8px; right: 8px; }
+  }
   .product-sizes { font-size: .8rem; color: var(--violeta-claro); font-weight: 700; margin-bottom: 6px; }
   .desde { font-size: .75rem; font-weight: 600; color: var(--texto-suave); font-family: 'Nunito', sans-serif; }
   #vistaProducto { display: none; max-width: 1000px; margin: 0 auto; padding: 24px 20px 60px; }
@@ -218,6 +243,16 @@
       🛒 Carrito <span class="cart-count" id="cartCount">0</span>
     </button>
   </div>
+  <nav class="menu" id="menu">
+    <div class="menu-barra">
+      <button class="menu-item" data-panel="perro">🐶 Perros <span>▾</span></button>
+      <button class="menu-item" data-panel="gato">🐱 Gatos <span>▾</span></button>
+      <button class="menu-item" data-panel="marcas">Marcas <span>▾</span></button>
+      <button class="menu-item plano" onclick="aplicarFiltro({})">Todos los productos</button>
+      <span class="menu-envio">🚚 Envíos a CABA y AMBA</span>
+    </div>
+    <div class="menu-panel" id="menuPanel"></div>
+  </nav>
 </header>
 
 <div class="hero">
@@ -260,6 +295,7 @@
     <button class="filter-btn" onclick="filterAnimal('gato')" id="anim-gato">🐱 Gato</button>
   </div>
   <div class="section-title">📦 Productos</div>
+  <div class="filtro-activo" id="filtroActivo"></div>
   <div class="products-grid" id="productsGrid"></div>
 </div>
 
@@ -400,6 +436,7 @@
       g.desde = Math.min(...(conStock.length ? conStock : g.variantes).map(v => v.price));
       g.imagen_url = (g.variantes.find(v => v.imagen_url) || {}).imagen_url;
       g.disponible = conStock.length > 0;
+      g.tags = etiquetas(g);
     }
   }
   const grupoDe = id => grupos.find(g => g.variantes.some(v => v.id == id));
@@ -411,8 +448,11 @@
     const filtered = grupos.filter(g =>
       (activeCat === 'todos' || g.cat === activeCat) &&
       (activeAnimal === 'todos' || g.animal === activeAnimal || g.animal === 'ambos') &&
-      (!search || normTxt(g.name + ' ' + g.brand).includes(search))
+      (!search || normTxt(g.name + ' ' + g.brand).includes(search)) &&
+      (!activeTag || g.tags.has(activeTag)) &&
+      (!activeMarca || normTxt(g.brand) === activeMarca)
     );
+    pintarFiltroActivo(filtered.length);
     if (!filtered.length) { grid.innerHTML = '<div class="no-results">😕 No encontramos productos con ese filtro.</div>'; return; }
     grid.innerHTML = filtered.slice(0, mostrar).map(g => {
       const varias = g.variantes.length > 1, p = g.principal;
@@ -434,6 +474,122 @@
       </div>`;
     }).join('');
     if (filtered.length > mostrar) grid.innerHTML += `<div class="no-results"><button class="hero-cta" onclick="mostrar += POR_PAGINA; renderProducts()">Ver más productos (${filtered.length - mostrar})</button></div>`;
+  }
+
+  // ── Etiquetas deducidas del nombre (tipo, edad, tamaño) para el menú
+  const RX = {
+    humedo: /pouch|lata|sobre|humed|wet|\(\s*\d+\s*x\s*\d+\s*g/,
+    medicado: /\bmv\b|medicad|therapy|gastro|renal|urinar|obes|hepat|hipoaler|hypoaller|derma|cardi|articul|satiety|diabet|veterinar|weight|light/,
+    cachorro: /puppy|cachorr|junior|kitten|baby|starter|gatit|mother/,
+    senior: /senior|ageing|aging|mature|\+\s*\d|\d+\s*\+/,
+    chica: /x-?small|mini|peque|small|toy|chic/,
+    grande: /maxi|large|grande|giant|gigant/,
+    mediana: /medium|median/,
+    piedras: /piedra|silica|aglomer|sanitari|absorsol|colchon|palito/,
+    shampoo: /shampoo|enjuague|locion|colonia|cera|desatanud/,
+    panos: /pano|panal/,
+    antiparasitario: /pipeta|antipulg|comprimido|collar|frontline|bravecto|simparica|nexgard|power|antiparasit|garrapat/,
+    suplemento: /artrin|suplement|vitamin|condroit/,
+  };
+  function etiquetas(g) {
+    const t = normTxt(g.name + ' ' + g.variantes.map(v => v.kg).join(' ')), tags = new Set();
+    if (g.cat === 'alimento') {
+      tags.add(RX.humedo.test(t) ? 'humedo' : 'seco');
+      if (RX.medicado.test(t)) tags.add('medicado');
+      tags.add(RX.cachorro.test(t) ? 'cachorro' : RX.senior.test(t) ? 'senior' : 'adulto');
+      if (RX.chica.test(t)) tags.add('chica'); else if (RX.grande.test(t)) tags.add('grande'); else if (RX.mediana.test(t)) tags.add('mediana');
+    }
+    for (const k of ['piedras', 'shampoo', 'panos', 'antiparasitario', 'suplemento']) if (RX[k].test(t)) tags.add(k);
+    return tags;
+  }
+
+  const MENU = {
+    perro: [
+      { titulo: 'Alimentos', cat: 'alimento', items: [['Secos', 'seco'], ['Húmedos (latas y pouch)', 'humedo'], ['Medicados', 'medicado']] },
+      { titulo: 'Por edad', cat: 'alimento', items: [['Cachorros', 'cachorro'], ['Adultos', 'adulto'], ['Senior', 'senior']] },
+      { titulo: 'Por tamaño', cat: 'alimento', items: [['Raza chica', 'chica'], ['Raza mediana', 'mediana'], ['Raza grande', 'grande']] },
+      { titulo: 'Snacks y huesos', cat: 'snack', items: [] },
+      { titulo: 'Higiene', cat: 'higiene', items: [['Shampoo y cosmética', 'shampoo'], ['Paños', 'panos']] },
+      { titulo: 'Salud', cat: 'salud', items: [['Pipetas y antipulgas', 'antiparasitario'], ['Suplementos', 'suplemento']] },
+    ],
+    gato: [
+      { titulo: 'Alimentos', cat: 'alimento', items: [['Secos', 'seco'], ['Húmedos (latas y pouch)', 'humedo'], ['Medicados', 'medicado']] },
+      { titulo: 'Por edad', cat: 'alimento', items: [['Gatitos', 'cachorro'], ['Adultos', 'adulto'], ['Senior', 'senior']] },
+      { titulo: 'Piedras sanitarias', cat: 'higiene', tag: 'piedras', items: [] },
+      { titulo: 'Snacks', cat: 'snack', items: [] },
+      { titulo: 'Higiene', cat: 'higiene', items: [['Shampoo y cosmética', 'shampoo']] },
+      { titulo: 'Salud', cat: 'salud', items: [['Pipetas y antipulgas', 'antiparasitario'], ['Suplementos', 'suplemento']] },
+    ],
+  };
+  let activeTag = '', activeMarca = '';
+  const contar = f => grupos.filter(g =>
+    (!f.animal || g.animal === f.animal || g.animal === 'ambos') && (!f.cat || g.cat === f.cat) &&
+    (!f.tag || g.tags.has(f.tag)) && (!f.marca || normTxt(g.brand) === f.marca)).length;
+  const linkFiltro = (texto, f, cls = '') => {
+    const n = contar(f);
+    return n ? `<a class="${cls}" onclick='aplicarFiltro(${JSON.stringify(f)})'>${esc(texto)} <small>(${n})</small></a>` : '';
+  };
+  function abrirPanel(clave, boton) {
+    const panel = document.getElementById('menuPanel');
+    const yaAbierto = panel.classList.contains('abierto') && panel.dataset.clave === clave;
+    if (yaAbierto) { if (!matchMedia('(hover: hover)').matches) cerrarMenu(); return; } // en celular, tocar de nuevo cierra
+    cerrarMenu();
+    let html = '';
+    if (clave === 'marcas') {
+      const marcas = [...new Set(grupos.map(g => g.brand).filter(Boolean))]
+        .map(m => [m, contar({ marca: normTxt(m) })]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const porCol = Math.ceil(marcas.length / 4) || 1;
+      for (let i = 0; i < marcas.length; i += porCol)
+        html += `<div class="menu-col">${marcas.slice(i, i + porCol).map(([m]) => linkFiltro(m, { marca: normTxt(m) })).join('')}</div>`;
+      if (!marcas.length) html = '<div class="menu-col">Todavía no hay productos publicados.</div>';
+    } else {
+      html = MENU[clave].map(col => {
+        const base = { animal: clave, cat: col.cat, ...(col.tag ? { tag: col.tag } : {}) };
+        if (!contar(base)) return '';
+        return `<div class="menu-col"><h4 onclick='aplicarFiltro(${JSON.stringify(base)})'>${col.titulo}</h4>
+          ${col.items.map(([t, tag]) => linkFiltro(t, { ...base, tag })).join('')}</div>`;
+      }).join('') + `<div class="menu-ver-todo"><a onclick='aplicarFiltro({"animal":"${clave}"})'>Ver todo para ${clave === 'perro' ? 'perros' : 'gatos'} →</a></div>`;
+    }
+    panel.innerHTML = html; panel.dataset.clave = clave; panel.classList.add('abierto');
+    boton.classList.add('abierto');
+  }
+  function cerrarMenu() {
+    document.getElementById('menuPanel').classList.remove('abierto');
+    document.querySelectorAll('.menu-item').forEach(b => b.classList.remove('abierto'));
+  }
+  document.querySelectorAll('.menu-item[data-panel]').forEach(b => {
+    b.addEventListener('click', e => { e.stopPropagation(); abrirPanel(b.dataset.panel, b); });
+    b.addEventListener('mouseenter', () => { if (matchMedia('(hover: hover)').matches && !b.classList.contains('abierto')) abrirPanel(b.dataset.panel, b); });
+  });
+  document.getElementById('menu').addEventListener('mouseleave', () => { if (matchMedia('(hover: hover)').matches) cerrarMenu(); });
+  document.addEventListener('click', e => { if (!e.target.closest('#menu')) cerrarMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenu(); });
+
+  const NOMBRE_TAG = { seco: 'Secos', humedo: 'Húmedos', medicado: 'Medicados', cachorro: 'Cachorros', adulto: 'Adultos', senior: 'Senior',
+    chica: 'Raza chica', mediana: 'Raza mediana', grande: 'Raza grande', piedras: 'Piedras sanitarias', shampoo: 'Shampoo y cosmética',
+    panos: 'Paños', antiparasitario: 'Pipetas y antipulgas', suplemento: 'Suplementos' };
+  const NOMBRE_CAT = { alimento: 'Alimentos', snack: 'Snacks', higiene: 'Higiene', salud: 'Salud' };
+  function aplicarFiltro(f) {
+    cerrarMenu();
+    activeAnimal = f.animal || 'todos'; activeCat = f.cat || 'todos'; activeTag = f.tag || ''; activeMarca = f.marca || '';
+    document.getElementById('searchInput').value = '';
+    document.querySelectorAll('.cat-card').forEach(c => c.classList.toggle('active', c.id === 'cat-' + activeCat));
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.id === 'anim-' + activeAnimal));
+    mostrar = POR_PAGINA;
+    if (location.hash.startsWith('#producto/')) { history.pushState(null, '', location.pathname); ruta(); }
+    renderProducts();
+    const fa = document.getElementById('filtroActivo');
+    (fa.style.display === 'flex' ? fa : document.getElementById('productsGrid')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function pintarFiltroActivo(n) {
+    const partes = [];
+    if (activeAnimal !== 'todos') partes.push(activeAnimal === 'perro' ? '🐶 Perros' : '🐱 Gatos');
+    if (activeCat !== 'todos') partes.push(NOMBRE_CAT[activeCat] || activeCat);
+    if (activeTag) partes.push(NOMBRE_TAG[activeTag] || activeTag);
+    if (activeMarca) partes.push((grupos.find(g => normTxt(g.brand) === activeMarca) || {}).brand || activeMarca);
+    const el = document.getElementById('filtroActivo');
+    el.style.display = partes.length ? 'flex' : 'none';
+    el.innerHTML = partes.length ? `<span>${partes.map(esc).join(' › ')} · ${n} producto${n === 1 ? '' : 's'}</span><button onclick="aplicarFiltro({})">✕ Quitar filtros</button>` : '';
   }
 
   // ── Página de producto (#producto/ID)
@@ -503,7 +659,7 @@
   window.addEventListener('hashchange', ruta);
 
   function filterCat(cat) {
-    mostrar = POR_PAGINA;
+    mostrar = POR_PAGINA; activeTag = '';
     activeCat = cat;
     document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
     document.getElementById('cat-' + cat).classList.add('active');
