@@ -152,8 +152,9 @@
 </div>
 
 <script>
-  const BACKEND_URL = 'REEMPLAZAR_CON_URL_DE_RENDER';
+  const BACKEND_URL = ''; // vacío = mismo servidor
 
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ESTADOS = [
     { key:'pendiente_pago',  icon:'💳', label:'Pago pendiente',    desc:'Esperando confirmación del pago' },
     { key:'pago_pendiente',  icon:'⏳', label:'Pago en proceso',   desc:'MP está procesando el pago' },
@@ -227,16 +228,16 @@
       <div class="card">
         <div class="card-title">📋 Detalles del pedido</div>
         <div class="detail-row"><span class="detail-label">Fecha</span><span class="detail-value">${fecha}</span></div>
-        <div class="detail-row"><span class="detail-label">Nombre</span><span class="detail-value">${pedido.comprador_nombre}</span></div>
-        <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">${pedido.comprador_email}</span></div>
-        <div class="detail-row"><span class="detail-label">Dirección</span><span class="detail-value">${pedido.comprador_direccion}</span></div>
+        <div class="detail-row"><span class="detail-label">Nombre</span><span class="detail-value">${esc(pedido.comprador_nombre)}</span></div>
+        <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">${pedido.comprador_email || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Dirección</span><span class="detail-value">${esc(pedido.comprador_direccion)}</span></div>
       </div>
 
       <div class="card">
         <div class="card-title">🛍️ Productos</div>
         ${items.map(i => `
           <div class="order-item">
-            <div><div class="item-name">${i.title}</div><div class="item-sub">x${i.quantity}</div></div>
+            <div><div class="item-name">${esc(i.title)}</div><div class="item-sub">x${i.quantity}</div></div>
             <div class="item-price">$${(i.unit_price * i.quantity).toLocaleString('es-AR')}</div>
           </div>
         `).join('')}

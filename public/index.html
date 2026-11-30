@@ -91,7 +91,13 @@
   .cart-empty { text-align: center; padding: 60px 20px; color: var(--texto-suave); }
   .cart-empty .empty-icon { font-size: 4rem; margin-bottom: 12px; }
   .cart-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee; align-items: center; }
-  .cart-item-emoji { font-size: 2rem; flex-shrink: 0; width: 44px; text-align: center; }
+  .cart-item-emoji { font-size: 2rem; flex-shrink: 0; width: 44px; height: 44px; text-align: center; display:flex; align-items:center; justify-content:center; }
+  .cart-item-emoji img { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; background: #fff; }
+  .product-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .agotado { font-size: 0.8rem; font-weight: 700; color: #b3261e; }
+  .add-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .track-link { color:#fff; font-weight:700; font-size:.85rem; text-decoration:none; white-space:nowrap; opacity:.9; }
+  @media (max-width: 600px) { .track-link { display:none; } }
   .cart-item-info { flex: 1; }
   .cart-item-name { font-weight: 700; font-size: 0.88rem; }
   .cart-item-brand { font-size: 0.73rem; color: var(--texto-suave); }
@@ -163,6 +169,7 @@
       <input type="text" id="searchInput" placeholder="Buscar producto, marca..." oninput="renderProducts()">
       <button>🔍</button>
     </div>
+    <a class="track-link" href="seguimiento.html">📦 Mi pedido</a>
     <button class="cart-btn" onclick="toggleCart()">
       🛒 Carrito <span class="cart-count" id="cartCount">0</span>
     </button>
@@ -227,7 +234,7 @@
     <div class="cart-empty"><div class="empty-icon">🛒</div><p>Tu carrito está vacío</p><p style="font-size:0.85rem;margin-top:6px;">¡Agregá productos y pedimos!</p></div>
   </div>
   <div class="cart-footer" id="cartFooter" style="display:none;">
-    <div class="cart-total"><span>Total:</span><span id="cartTotal">/bin/sh</span></div>
+    <div class="cart-total"><span>Total:</span><span id="cartTotal">$0</span></div>
     <button class="checkout-btn" onclick="abrirCheckout()">💳 Pagar con Mercado Pago</button>
     <button class="whatsapp-order-btn" onclick="sendWhatsApp()">💬 Pedir por WhatsApp</button>
   </div>
@@ -252,6 +259,10 @@
       <div class="form-error" id="errTelefono"></div>
     </div>
     <div class="form-group">
+      <label>Email (opcional, para el comprobante)</label>
+      <input type="email" id="fEmail" placeholder="tu@email.com">
+    </div>
+    <div class="form-group">
       <label>Dirección de entrega *</label>
       <input type="text" id="fDireccion" placeholder="Av. Corrientes 1234, CABA">
       <div class="form-error" id="errDireccion"></div>
@@ -266,33 +277,37 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  // ← Actualizá con tu URL de Railway cuando deployés
-  const BACKEND_URL = 'https://TU_APP.railway.app';
+  // Vacío = mismo servidor. Si la web está en otro dominio, poné la URL del backend.
+  const BACKEND_URL = '';
+  const EMOJI = { alimento: '🥩', snack: '🦴', accesorio: '🧸' };
+  let products = [];
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const img = p => p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy">` : (EMOJI[p.cat] || '🐾');
 
-  const products = [
-    {id:1,  name:'Royal Canin Medium Adult', brand:'Royal Canin', cat:'alimento', animal:'perro', emoji:'🥩', desc:'Perros adultos medianos 11-25 kg', price:28500, kg:'15 kg'},
-    {id:2,  name:'Royal Canin Mini Adult',   brand:'Royal Canin', cat:'alimento', animal:'perro', emoji:'🥩', desc:'Razas pequeñas hasta 10 kg',      price:24900, kg:'7.5 kg'},
-    {id:3,  name:'Royal Canin Indoor Cat',   brand:'Royal Canin', cat:'alimento', animal:'gato',  emoji:'🐱', desc:'Gatos de interior, bolas de pelo', price:19500, kg:'4 kg'},
-    {id:4,  name:'Royal Canin Kitten',       brand:'Royal Canin', cat:'alimento', animal:'gato',  emoji:'🐱', desc:'Gatitos hasta 12 meses',           price:14900, kg:'2 kg'},
-    {id:5,  name:'Pro Plan Adult Large',     brand:'Pro Plan',    cat:'alimento', animal:'perro', emoji:'🍗', desc:'Razas grandes, pollo y arroz',     price:31000, kg:'15 kg'},
-    {id:6,  name:'Pro Plan Cachorro',        brand:'Pro Plan',    cat:'alimento', animal:'perro', emoji:'🍗', desc:'Cachorros todas las razas',        price:18500, kg:'7.5 kg'},
-    {id:7,  name:'Pro Plan Adulto Gato',     brand:'Pro Plan',    cat:'alimento', animal:'gato',  emoji:'🍗', desc:'Salmón y arroz, piel sana',        price:17800, kg:'7.5 kg'},
-    {id:8,  name:'Eukanuba Adult Medium',    brand:'Eukanuba',    cat:'alimento', animal:'perro', emoji:'🦴', desc:'Nutrición premium con pollo',      price:26000, kg:'15 kg'},
-    {id:9,  name:'Pedigree Adulto',          brand:'Pedigree',    cat:'alimento', animal:'perro', emoji:'🐾', desc:'Carne y vegetales seleccionados',  price:12500, kg:'21 kg'},
-    {id:10, name:'Dog Chow Adulto',          brand:'Dog Chow',    cat:'alimento', animal:'perro', emoji:'🐶', desc:'Equilibrio nutricional completo',  price:11800, kg:'21 kg'},
-    {id:11, name:'Cat Chow Adulto',          brand:'Cat Chow',    cat:'alimento', animal:'gato',  emoji:'🐈', desc:'Salud urinaria, fórmula balanceada', price:9200, kg:'15 kg'},
-    {id:12, name:'Vitalcan Cachorro',        brand:'Vitalcan',    cat:'alimento', animal:'perro', emoji:'🌿', desc:'Alto contenido proteico',          price:9500, kg:'21 kg'},
-    {id:13, name:'Old Prince Adult',         brand:'Old Prince',  cat:'alimento', animal:'perro', emoji:'👑', desc:'Fórmula premium sin soja',         price:22000, kg:'15 kg'},
-    {id:14, name:'Excellent Adulto Perro',   brand:'Excellent',   cat:'alimento', animal:'perro', emoji:'⭐', desc:'Alta digestibilidad',              price:8900,  kg:'21 kg'},
-    {id:15, name:'Excellent Gato Adulto',    brand:'Excellent',   cat:'alimento', animal:'gato',  emoji:'⭐', desc:'Pelo brillante y saludable',       price:7800,  kg:'10 kg'},
-    {id:16, name:'Snack Dental Mediano',     brand:'Pedigree',    cat:'snack',    animal:'perro', emoji:'🦴', desc:'Limpieza dental',                  price:2800,  kg:'100 g'},
-    {id:17, name:'Premio Barra Pollo',       brand:'Dog Chow',    cat:'snack',    animal:'perro', emoji:'🍖', desc:'Con pollo real',                   price:1900,  kg:'65 g'},
-    {id:18, name:'Snack Entrenamiento',      brand:'Excellent',   cat:'snack',    animal:'perro', emoji:'😊', desc:'Premios suaves',                   price:1500,  kg:'80 g'},
-    {id:19, name:'Snack Crunchy Gato',       brand:'Cat Chow',    cat:'snack',    animal:'gato',  emoji:'🐟', desc:'Atún y salmón',                    price:2100,  kg:'60 g'},
-    {id:20, name:'Premio Cremoso Gato',      brand:'Excellent',   cat:'snack',    animal:'gato',  emoji:'🐠', desc:'Relleno cremoso',                  price:1700,  kg:'40 g'},
-  ];
+  async function cargarProductos() {
+    document.getElementById('productsGrid').innerHTML = '<div class="no-results">⏳ Cargando productos...</div>';
+    try {
+      const res = await fetch(BACKEND_URL + '/api/productos');
+      if (!res.ok) throw new Error();
+      products = (await res.json()).map(p => ({
+        id: p.id, name: p.nombre, brand: p.marca || '', cat: p.categoria, animal: p.animal,
+        desc: p.descripcion || '', kg: p.presentacion || '', price: Number(p.precio),
+        stock: p.stock, imagen_url: p.imagen_url
+      }));
+      // refrescar carrito guardado con precios actuales
+      for (const id in cart) {
+        const p = products.find(x => x.id == id);
+        if (p) cart[id] = { ...p, qty: Math.min(cart[id].qty, p.stock) }; else delete cart[id];
+        if (cart[id] && cart[id].qty <= 0) delete cart[id];
+      }
+      updateCartUI();
+      renderProducts();
+    } catch {
+      document.getElementById('productsGrid').innerHTML = '<div class="no-results">😕 No pudimos cargar los productos. Probá de nuevo en un rato.</div>';
+    }
+  }
 
-  let cart = {}, activeCat = 'todos', activeAnimal = 'todos';
+  let cart = (() => { try { return JSON.parse(localStorage.getItem('mc_cart')) || {}; } catch { return {}; } })(), activeCat = 'todos', activeAnimal = 'todos';
 
   function renderProducts() {
     const search = document.getElementById('searchInput').value.toLowerCase();
@@ -305,15 +320,15 @@
     if (!filtered.length) { grid.innerHTML = '<div class="no-results">😕 No encontramos productos con ese filtro.</div>'; return; }
     grid.innerHTML = filtered.map(p => `
       <div class="product-card">
-        <div class="product-img">${p.emoji}</div>
+        <div class="product-img">${img(p)}</div>
         <div class="product-body">
-          <div class="product-brand">${p.brand}</div>
+          <div class="product-brand">${esc(p.brand)}</div>
           <div><span class="badge-${p.animal}">${p.animal==='perro'?'🐶 Perro':'🐱 Gato'}</span></div>
-          <div class="product-name">${p.name}</div>
-          <div class="product-desc">${p.desc} · ${p.kg}</div>
+          <div class="product-name">${esc(p.name)}</div>
+          <div class="product-desc">${esc(p.desc)}${p.kg ? ' · ' + esc(p.kg) : ''}</div>
           <div class="product-footer">
             <div class="product-price">$${p.price.toLocaleString('es-AR')}</div>
-            <button class="add-btn" onclick="addToCart(${p.id})">+ Agregar</button>
+            ${p.stock > 0 ? `<button class="add-btn" onclick="addToCart(${p.id})">+ Agregar</button>` : '<span class="agotado">Sin stock</span>'}
           </div>
         </div>
       </div>
@@ -335,7 +350,9 @@
 
   function addToCart(id) {
     const p = products.find(x => x.id === id);
+    if (!p) return;
     if (!cart[id]) cart[id] = {...p, qty: 0};
+    if (cart[id].qty >= p.stock) return showToast('⚠️ No hay más stock de ' + p.name);
     cart[id].qty++;
     updateCartUI();
     showToast('✅ ' + p.name + ' agregado');
@@ -351,6 +368,7 @@
     const items = Object.values(cart);
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
     const count = items.reduce((s, i) => s + i.qty, 0);
+    try { localStorage.setItem('mc_cart', JSON.stringify(cart)); } catch {}
     document.getElementById('cartCount').textContent = count;
     const cartItems = document.getElementById('cartItems');
     const cartFooter = document.getElementById('cartFooter');
@@ -362,10 +380,10 @@
     document.getElementById('cartTotal').textContent = '$' + total.toLocaleString('es-AR');
     cartItems.innerHTML = items.map(i => `
       <div class="cart-item">
-        <div class="cart-item-emoji">${i.emoji}</div>
+        <div class="cart-item-emoji">${img(i)}</div>
         <div class="cart-item-info">
-          <div class="cart-item-name">${i.name}</div>
-          <div class="cart-item-brand">${i.brand} · ${i.kg}</div>
+          <div class="cart-item-name">${esc(i.name)}</div>
+          <div class="cart-item-brand">${esc(i.brand)}${i.kg ? ' · ' + esc(i.kg) : ''}</div>
           <div class="cart-item-qty">
             <button class="qty-btn" onclick="removeOne(${i.id})">−</button>
             <span class="qty-num">${i.qty}</span>
@@ -389,7 +407,7 @@
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
     document.getElementById('resumenMini').innerHTML =
       '<div class="resumen-mini-title">Tu pedido:</div>' +
-      items.map(i => `<div class="resumen-item"><span>${i.name} x${i.qty}</span><span>$${(i.price*i.qty).toLocaleString('es-AR')}</span></div>`).join('') +
+      items.map(i => `<div class="resumen-item"><span>${esc(i.name)} x${i.qty}</span><span>$${(i.price*i.qty).toLocaleString('es-AR')}</span></div>`).join('') +
       `<div class="resumen-total"><span>Total</span><span>$${total.toLocaleString('es-AR')}</span></div>`;
     document.getElementById('modalOverlay').classList.add('open');
     // Cerrar carrito
@@ -417,13 +435,13 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          carrito: Object.values(cart),
-          cliente: { nombre, telefono, direccion }
+          carrito: Object.values(cart).map(i => ({ id: i.id, qty: i.qty })),
+          cliente: { nombre, telefono, direccion, email: document.getElementById('fEmail').value.trim() }
         })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al crear pedido');
-      // Redirigir a Mercado Pago
+      localStorage.removeItem('mc_cart');
       window.location.href = data.checkoutUrl;
     } catch (err) {
       btn.disabled = false; btn.textContent = '💳 Ir a pagar con Mercado Pago';
@@ -435,15 +453,9 @@
     const items = Object.values(cart);
     if (!items.length) return;
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
-    let msg = '🐾 *Hola Mascomida! Quiero hacer un pedido:*
-
-';
-    items.forEach(i => { msg += '▪️ ' + i.name + ' (' + i.brand + ') x' + i.qty + ' = $' + (i.price*i.qty).toLocaleString('es-AR') + '
-'; });
-    msg += '
-💰 *Total: $' + total.toLocaleString('es-AR') + '*
-
-¿Pueden confirmar disponibilidad y envío? 🙏';
+    let msg = '🐾 *Hola Mascomida! Quiero hacer un pedido:*\n\n';
+    items.forEach(i => { msg += '▪️ ' + i.name + ' (' + i.brand + ') x' + i.qty + ' = $' + (i.price*i.qty).toLocaleString('es-AR') + '\n'; });
+    msg += '\n💰 *Total: $' + total.toLocaleString('es-AR') + '*\n\n¿Pueden confirmar disponibilidad y envío? 🙏';
     window.open('https://wa.me/5491124016213?text=' + encodeURIComponent(msg), '_blank');
   }
 
@@ -453,7 +465,8 @@
     setTimeout(() => t.classList.remove('show'), 2500);
   }
 
-  renderProducts();
+  updateCartUI();
+  cargarProductos();
 </script>
 </body>
 </html>

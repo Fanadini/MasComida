@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Mascomida Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --violeta:#5B2D8E; --violeta-oscuro:#3D1A6E; --violeta-suave:#EDE0FF; --amarillo:#EDE96A;
+    --fondo:#F6F4FB; --card:#fff; --texto:#1A1A1A; --suave:#666; --borde:#E4DDF2;
+    --ok:#1E8E3E; --warn:#B26A00; --bad:#B3261E; --radio:14px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Nunito',sans-serif; background:var(--fondo); color:var(--texto); font-size:15px; }
+  h1,h2,h3 { font-family:'Baloo 2',cursive; color:var(--violeta-oscuro); }
+  button { font-family:inherit; cursor:pointer; }
+  input,select,textarea { font-family:inherit; font-size:.95rem; padding:9px 11px; border:1.5px solid var(--borde); border-radius:10px; background:#fff; width:100%; }
+  input:focus,select:focus,textarea:focus { outline:none; border-color:var(--violeta); }
+  .btn { background:var(--violeta); color:#fff; border:none; border-radius:10px; padding:9px 16px; font-weight:700; }
+  .btn:hover { background:var(--violeta-oscuro); }
+  .btn.sec { background:var(--violeta-suave); color:var(--violeta-oscuro); }
+  .btn.amar { background:var(--amarillo); color:var(--violeta-oscuro); }
+  .btn.peligro { background:#fde8e6; color:var(--bad); }
+  .btn.sm { padding:5px 10px; font-size:.82rem; }
+  .btn:disabled { opacity:.5; cursor:wait; }
+
+  /* Login */
+  #login { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; background:linear-gradient(135deg,var(--violeta-oscuro),var(--violeta)); }
+  .login-box { background:#fff; border-radius:20px; padding:32px; width:100%; max-width:360px; text-align:center; }
+  .login-box h1 { margin-bottom:4px; } .login-box p { color:var(--suave); margin-bottom:18px; font-size:.9rem; }
+  .login-box input { margin-bottom:12px; } .login-box .btn { width:100%; padding:12px; }
+  .err { color:var(--bad); font-size:.85rem; margin-top:10px; min-height:1em; }
+
+  /* Layout */
+  #app { display:none; }
+  header { background:var(--violeta); color:#fff; padding:0 16px; position:sticky; top:0; z-index:20; }
+  .hdr { max-width:1200px; margin:0 auto; display:flex; align-items:center; gap:16px; height:60px; }
+  .hdr h1 { color:#fff; font-size:1.3rem; white-space:nowrap; } .hdr h1 span { color:var(--amarillo); }
+  nav { display:flex; gap:4px; flex:1; overflow-x:auto; }
+  nav button { background:none; border:none; color:rgba(255,255,255,.75); padding:8px 14px; border-radius:10px; font-weight:700; white-space:nowrap; }
+  nav button.on { background:rgba(255,255,255,.16); color:#fff; }
+  .hdr a, .hdr .salir { color:rgba(255,255,255,.8); font-size:.85rem; background:none; border:none; white-space:nowrap; }
+  main { max-width:1200px; margin:0 auto; padding:20px 16px 60px; }
+  .vista { display:none; } .vista.on { display:block; }
+  .barra { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+  .barra h2 { flex:1; min-width:150px; }
+  .barra input, .barra select { width:auto; min-width:0; flex:0 1 220px; }
+
+  /* KPIs */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:24px; }
+  .kpi { background:var(--card); border-radius:var(--radio); padding:18px; border:1px solid var(--borde); }
+  .kpi .l { color:var(--suave); font-size:.85rem; font-weight:600; }
+  .kpi .v { font-family:'Baloo 2',cursive; font-size:1.8rem; font-weight:800; color:var(--violeta-oscuro); line-height:1.2; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .panel { background:var(--card); border-radius:var(--radio); border:1px solid var(--borde); padding:16px; margin-bottom:18px; }
+  .panel h3 { margin-bottom:10px; font-size:1.1rem; }
+
+  /* Tablas */
+  .tabla-wrap { background:var(--card); border-radius:var(--radio); border:1px solid var(--borde); overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; min-width:720px; }
+  th { text-align:left; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); padding:10px 12px; border-bottom:1.5px solid var(--borde); background:#FBFAFE; }
+  td { padding:10px 12px; border-bottom:1px solid var(--borde); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr.click { cursor:pointer; } tbody tr.click:hover { background:#FAF7FF; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .thumb { width:44px; height:44px; border-radius:8px; object-fit:contain; background:var(--fondo); display:flex; align-items:center; justify-content:center; font-size:1.4rem; }
+  td input.inline { width:100px; padding:5px 8px; text-align:right; }
+  .inactivo { opacity:.5; }
+  .vacio { padding:30px; text-align:center; color:var(--suave); }
+
+  .chip { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.78rem; font-weight:700; white-space:nowrap; }
+  .e-pendiente_pago,.e-pago_pendiente { background:#FFF4D6; color:var(--warn); }
+  .e-pagado { background:#E0F4E5; color:var(--ok); }
+  .e-confirmado,.e-preparando { background:var(--violeta-suave); color:var(--violeta-oscuro); }
+  .e-en_camino { background:#DDEEFF; color:#1557A0; }
+  .e-entregado { background:#E9E9E9; color:#444; }
+  .e-pago_rechazado,.e-cancelado { background:#FDE8E6; color:var(--bad); }
+  .stock-bajo { color:var(--bad); font-weight:700; }
+
+  /* Modal / drawer */
+  .fondo { position:fixed; inset:0; background:rgba(30,10,60,.45); z-index:50; display:none; align-items:flex-start; justify-content:center; padding:30px 16px; overflow-y:auto; }
+  .fondo.on { display:flex; }
+  .modal { background:#fff; border-radius:18px; padding:22px; width:100%; max-width:560px; }
+  .modal h2 { margin-bottom:14px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .campo { margin-bottom:12px; } .campo label { display:block; font-size:.82rem; font-weight:700; color:var(--suave); margin-bottom:4px; }
+  .acciones { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+  .img-drop { border:2px dashed var(--borde); border-radius:12px; padding:14px; display:flex; gap:14px; align-items:center; }
+  .img-drop img, .img-drop .ph { width:90px; height:90px; object-fit:contain; border-radius:10px; background:var(--fondo); display:flex; align-items:center; justify-content:center; font-size:2rem; flex-shrink:0; }
+  .det-row { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--borde); font-size:.92rem; }
+  .det-row span:first-child { color:var(--suave); }
+  .items { margin:12px 0; } .items div { display:flex; justify-content:space-between; padding:5px 0; font-size:.92rem; }
+  .items .tot { font-weight:800; border-top:1.5px solid var(--borde); margin-top:6px; padding-top:8px; }
+  .wa { background:#25D366; color:#fff; text-decoration:none; font-size:.9rem; }
+  .switch { display:flex; align-items:center; gap:8px; font-weight:700; }
+  .switch input { width:auto; }
+
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--violeta-oscuro); color:#fff; padding:11px 20px; border-radius:12px; font-weight:700; transition:transform .25s; z-index:99; max-width:90vw; }
+  .toast.on { transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:600px) {
+    .grid2 { grid-template-columns:1fr; }
+    .hdr h1 { display:none; }
+    .barra input, .barra select { flex:1 1 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="login-box" onsubmit="login(event)">
+    <h1>🐾 Mascomida</h1>
+    <p>Panel de administración</p>
+    <input type="password" id="clave" placeholder="Clave de administrador" autocomplete="current-password" required>
+    <button class="btn" type="submit">Entrar</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <div class="hdr">
+      <h1>Mas<span>comida</span> admin</h1>
+      <nav>
+        <button data-v="resumen" class="on">📊 Resumen</button>
+        <button data-v="pedidos">📦 Pedidos</button>
+        <button data-v="productos">🏷️ Productos</button>
+      </nav>
+      <a href="/" target="_blank">Ver tienda ↗</a>
+      <button class="salir" onclick="salir()">Salir</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- RESUMEN -->
+    <section class="vista on" id="v-resumen">
+      <div class="kpis" id="kpis"></div>
+      <div class="panel"><h3>⏳ Pedidos para preparar</h3><div id="porPreparar"></div></div>
+      <div class="panel"><h3>⚠️ Stock bajo (5 o menos)</h3><div id="stockBajo"></div></div>
+    </section>
+
+    <!-- PEDIDOS -->
+    <section class="vista" id="v-pedidos">
+      <div class="barra">
+        <h2>Pedidos</h2>
+        <input id="qPed" placeholder="Buscar nombre, teléfono, Nº..." oninput="renderPedidos()">
+        <select id="fEstado" onchange="renderPedidos()"><option value="">Todos los estados</option></select>
+        <button class="btn sec" onclick="cargarPedidos()">🔄</button>
+      </div>
+      <div class="tabla-wrap"><table>
+        <thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th class="num">Total</th><th>Estado</th></tr></thead>
+        <tbody id="tPedidos"></tbody>
+      </table></div>
+    </section>
+
+    <!-- PRODUCTOS -->
+    <section class="vista" id="v-productos">
+      <div class="barra">
+        <h2>Productos</h2>
+        <input id="qProd" placeholder="Buscar producto o marca..." oninput="renderProductos()">
+        <button class="btn sec" onclick="abrirAjuste()">％ Ajustar precios</button>
+        <button class="btn amar" onclick="editarProducto()">＋ Nuevo producto</button>
+      </div>
+      <p style="color:var(--suave);font-size:.85rem;margin-bottom:10px;">Tip: podés cambiar precio y stock directo en la tabla (se guarda al salir del campo).</p>
+      <div class="tabla-wrap"><table>
+        <thead><tr><th></th><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Stock</th><th>Visible</th><th></th></tr></thead>
+        <tbody id="tProductos"></tbody>
+      </table></div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal producto -->
+<div class="fondo" id="mProducto"><form class="modal" onsubmit="guardarProducto(event)">
+  <h2 id="mpTitulo">Nuevo producto</h2>
+  <div class="campo"><label>Imagen</label>
+    <div class="img-drop"><div id="mpImgPrev"></div>
+      <div><input type="file" id="mpFile" accept="image/png,image/jpeg,image/webp" onchange="subirImagen(this)">
+      <div style="font-size:.8rem;color:var(--suave);margin-top:6px;" id="mpImgEstado">JPG, PNG o WEBP. Se achica automáticamente.</div></div>
+    </div>
+  </div>
+  <div class="campo"><label>Nombre *</label><input id="mpNombre" required></div>
+  <div class="grid2">
+    <div class="campo"><label>Marca</label><input id="mpMarca" list="marcas"></div>
+    <div class="campo"><label>Presentación</label><input id="mpPres" placeholder="15 kg"></div>
+    <div class="campo"><label>Categoría</label><select id="mpCat"><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="accesorio">Accesorio</option></select></div>
+    <div class="campo"><label>Animal</label><select id="mpAnimal"><option value="perro">Perro</option><option value="gato">Gato</option></select></div>
+    <div class="campo"><label>Precio ($) *</label><input id="mpPrecio" type="number" min="0" step="1" required></div>
+    <div class="campo"><label>Stock</label><input id="mpStock" type="number" min="0" step="1" value="0"></div>
+  </div>
+  <div class="campo"><label>Descripción</label><textarea id="mpDesc" rows="2"></textarea></div>
+  <label class="switch"><input type="checkbox" id="mpActivo" checked> Visible en la tienda</label>
+  <div class="acciones">
+    <button type="button" class="btn sec" onclick="cerrar('mProducto')">Cancelar</button>
+    <button class="btn" id="mpGuardar">Guardar</button>
+  </div>
+</form></div>
+<datalist id="marcas"></datalist>
+
+<!-- Modal ajuste de precios -->
+<div class="fondo" id="mAjuste"><form class="modal" onsubmit="ajustarPrecios(event)">
+  <h2>Ajustar precios</h2>
+  <p style="color:var(--suave);font-size:.9rem;margin-bottom:14px;">Aplica un porcentaje a varios productos a la vez (ej: 8 para aumentar 8%, -5 para bajar 5%).</p>
+  <div class="grid2">
+    <div class="campo"><label>Porcentaje *</label><input id="ajPct" type="number" step="0.1" required></div>
+    <div class="campo"><label>Marca</label><select id="ajMarca"></select></div>
+    <div class="campo"><label>Categoría</label><select id="ajCat"><option value="">Todas</option><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="accesorio">Accesorio</option></select></div>
+  </div>
+  <div class="acciones">
+    <button type="button" class="btn sec" onclick="cerrar('mAjuste')">Cancelar</button>
+    <button class="btn">Aplicar</button>
+  </div>
+</form></div>
+
+<!-- Modal pedido -->
+<div class="fondo" id="mPedido"><div class="modal" id="mPedidoBody"></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = '/admin/api'; // si el admin se sirve desde otro dominio, poné acá la URL del backend + '/admin/api'
+  const ESTADOS = {
+    pendiente_pago:'💳 Pendiente de pago', pago_pendiente:'⏳ Pago en proceso', pagado:'✅ Pagado',
+    pago_rechazado:'❌ Pago rechazado', confirmado:'📋 Confirmado', preparando:'📦 Preparando',
+    en_camino:'🚗 En camino', entregado:'🎉 Entregado', cancelado:'🚫 Cancelado'
+  };
+  const VENDIDO = ['pagado','confirmado','preparando','en_camino','entregado'];
+  const EMOJI = { alimento:'🥩', snack:'🦴', accesorio:'🧸' };
+  let clave = sessionStorage.getItem('mc_admin') || '';
+  let pedidos = [], productos = [], editId = null, imgUrl = null;
+
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const plata = n => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+  const fecha = d => new Date(d).toLocaleString('es-AR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+  const chip = e => `<span class="chip e-${e}">${ESTADOS[e] || e}</span>`;
+  const thumb = p => p.imagen_url ? `<img class="thumb" src="${esc(p.imagen_url)}" alt="">` : `<div class="thumb">${EMOJI[p.categoria] || '🐾'}</div>`;
+  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2600); }
+  function abrir(id) { $(id).classList.add('on'); }
+  function cerrar(id) { $(id).classList.remove('on'); }
+  document.querySelectorAll('.fondo').forEach(f => f.addEventListener('click', e => { if (e.target === f) f.classList.remove('on'); }));
+
+  async function api(ruta, opts = {}) {
+    const res = await fetch(API + ruta, { ...opts, headers: { 'Content-Type':'application/json', 'x-admin-key': clave, ...(opts.headers || {}) } });
+    if (res.status === 401) { salir(); throw new Error('Sesión vencida'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Error del servidor');
+    return data;
+  }
+
+  // ── Sesión
+  async function login(e) {
+    e && e.preventDefault();
+    if (e) clave = $('clave').value;
+    try {
+      await api('/ping');
+      sessionStorage.setItem('mc_admin', clave);
+      $('login').style.display = 'none'; $('app').style.display = 'block';
+      await Promise.all([cargarPedidos(), cargarProductos()]);
+      setInterval(cargarPedidos, 60000);
+    } catch (err) { $('loginErr').textContent = clave ? 'Clave incorrecta o servidor no disponible' : ''; }
+  }
+  function salir() { sessionStorage.removeItem('mc_admin'); clave = ''; location.reload(); }
+
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
+  });
+  $('fEstado').innerHTML += Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+
+  // ── Resumen
+  function renderResumen() {
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const vendidos = pedidos.filter(p => VENDIDO.includes(p.estado));
+    const suma = arr => arr.reduce((s, p) => s + Number(p.total), 0);
+    const delMes = vendidos.filter(p => new Date(p.created_at) >= mes);
+    const preparar = pedidos.filter(p => ['pagado','confirmado','preparando'].includes(p.estado));
+    $('kpis').innerHTML = [
+      ['Ventas de hoy', plata(suma(vendidos.filter(p => new Date(p.created_at) >= hoy)))],
+      ['Ventas del mes', plata(suma(delMes))],
+      ['Pedidos del mes', delMes.length],
+      ['Ticket promedio', plata(delMes.length ? suma(delMes) / delMes.length : 0)],
+      ['Para preparar', preparar.length],
+    ].map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+    $('porPreparar').innerHTML = preparar.length ? preparar.map(p =>
+      `<div class="det-row" style="cursor:pointer" onclick="verPedido('${esc(p.id)}')"><span>${esc(p.id)} · ${esc(p.comprador_nombre)}</span><span>${chip(p.estado)}</span></div>`).join('')
+      : '<div class="vacio">Nada pendiente 🎉</div>';
+    const bajos = productos.filter(p => p.activo && p.stock <= 5);
+    $('stockBajo').innerHTML = bajos.length ? bajos.map(p =>
+      `<div class="det-row"><span>${esc(p.nombre)} ${esc(p.presentacion || '')}</span><span class="stock-bajo">${p.stock} u.</span></div>`).join('')
+      : '<div class="vacio">Todo con stock 👍</div>';
+  }
+
+  // ── Pedidos
+  async function cargarPedidos() {
+    try { pedidos = await api('/pedidos'); renderPedidos(); renderResumen(); } catch (e) { toast('❌ ' + e.message); }
+  }
+  function renderPedidos() {
+    const q = $('qPed').value.toLowerCase(), est = $('fEstado').value;
+    const lista = pedidos.filter(p => (!est || p.estado === est) &&
+      (!q || [p.id, p.comprador_nombre, p.comprador_telefono, p.comprador_email].join(' ').toLowerCase().includes(q)));
+    $('tPedidos').innerHTML = lista.length ? lista.map(p => `
+      <tr class="click" onclick="verPedido('${esc(p.id)}')">
+        <td><b>${esc(p.id)}</b></td><td>${fecha(p.created_at)}</td>
+        <td>${esc(p.comprador_nombre)}<br><small style="color:var(--suave)">${esc(p.comprador_telefono)}</small></td>
+        <td><small>${(p.items || []).map(i => `${i.quantity}× ${esc(i.title)}`).join('<br>')}</small></td>
+        <td class="num"><b>${plata(p.total)}</b></td><td>${chip(p.estado)}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="vacio">No hay pedidos</td></tr>';
+  }
+  function verPedido(id) {
+    const p = pedidos.find(x => x.id === id); if (!p) return;
+    const tel = String(p.comprador_telefono || '').replace(/\D/g, '');
+    const waTel = tel.startsWith('54') ? tel : '549' + tel.replace(/^0/, '');
+    const msg = `Hola ${p.comprador_nombre}! Te escribimos de Mascomida 🐾 por tu pedido ${p.id}. Estado: ${(ESTADOS[p.estado] || '').replace(/^\S+\s/, '')}. Seguilo acá: ${location.origin}/seguimiento.html?pedido=${p.id}`;
+    $('mPedidoBody').innerHTML = `
+      <h2>Pedido ${esc(p.id)}</h2>
+      <div class="det-row"><span>Fecha</span><span>${fecha(p.created_at)}</span></div>
+      <div class="det-row"><span>Cliente</span><span>${esc(p.comprador_nombre)}</span></div>
+      <div class="det-row"><span>Teléfono</span><span>${esc(p.comprador_telefono)}</span></div>
+      <div class="det-row"><span>Email</span><span>${esc(p.comprador_email || '—')}</span></div>
+      <div class="det-row"><span>Dirección</span><span style="text-align:right">${esc(p.comprador_direccion)}</span></div>
+      <div class="det-row"><span>Pago MP</span><span>${esc(p.mp_status || '—')} ${p.mp_payment_id ? '· #' + esc(p.mp_payment_id) : ''}</span></div>
+      <div class="items">${(p.items || []).map(i => `<div><span>${i.quantity}× ${esc(i.title)}</span><span>${plata(i.unit_price * i.quantity)}</span></div>`).join('')}
+        <div class="tot"><span>Total</span><span>${plata(p.total)}</span></div></div>
+      <div class="campo"><label>Estado</label><select id="pdEstado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === p.estado ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div class="campo"><label>Notas internas</label><textarea id="pdNotas" rows="2" placeholder="Ej: entregar después de las 18hs">${esc(p.notas_admin || '')}</textarea></div>
+      <div class="acciones">
+        <a class="btn wa" target="_blank" href="https://wa.me/${waTel}?text=${encodeURIComponent(msg)}">💬 WhatsApp al cliente</a>
+        <button class="btn sec" onclick="cerrar('mPedido')">Cerrar</button>
+        <button class="btn" onclick="guardarPedido('${esc(p.id)}', this)">Guardar</button>
+      </div>`;
+    abrir('mPedido');
+  }
+  async function guardarPedido(id, btn) {
+    btn.disabled = true;
+    try {
+      const upd = await api('/pedidos/' + encodeURIComponent(id), { method:'PATCH', body: JSON.stringify({ estado: $('pdEstado').value, notas_admin: $('pdNotas').value }) });
+      pedidos = pedidos.map(p => p.id === id ? upd : p);
+      renderPedidos(); renderResumen(); cerrar('mPedido'); toast('✅ Pedido actualizado');
+    } catch (e) { toast('❌ ' + e.message); btn.disabled = false; }
+  }
+
+  // ── Productos
+  async function cargarProductos() {
+    try { productos = await api('/productos'); renderProductos(); renderResumen(); } catch (e) { toast('❌ ' + e.message); }
+  }
+  function renderProductos() {
+    const q = $('qProd').value.toLowerCase();
+    const lista = productos.filter(p => !q || (p.nombre + ' ' + (p.marca || '')).toLowerCase().includes(q));
+    $('tProductos').innerHTML = lista.length ? lista.map(p => `
+      <tr class="${p.activo ? '' : 'inactivo'}">
+        <td>${thumb(p)}</td>
+        <td><b>${esc(p.nombre)}</b><br><small style="color:var(--suave)">${esc(p.marca || '')} ${p.presentacion ? '· ' + esc(p.presentacion) : ''}</small></td>
+        <td>${EMOJI[p.categoria] || ''} ${esc(p.categoria)} · ${p.animal === 'gato' ? '🐱' : '🐶'}</td>
+        <td class="num"><input class="inline" type="number" min="0" value="${Number(p.precio)}" onchange="cambioRapido(${p.id}, 'precio', this)"></td>
+        <td class="num"><input class="inline ${p.stock <= 5 ? 'stock-bajo' : ''}" type="number" min="0" value="${p.stock}" onchange="cambioRapido(${p.id}, 'stock', this)" style="width:80px"></td>
+        <td><input type="checkbox" ${p.activo ? 'checked' : ''} onchange="cambioRapido(${p.id}, 'activo', this)" style="width:auto"></td>
+        <td style="white-space:nowrap"><button class="btn sm sec" onclick="editarProducto(${p.id})">Editar</button>
+          <button class="btn sm peligro" onclick="borrarProducto(${p.id})">🗑</button></td>
+      </tr>`).join('') : '<tr><td colspan="7" class="vacio">No hay productos</td></tr>';
+    const marcas = [...new Set(productos.map(p => p.marca).filter(Boolean))].sort();
+    $('marcas').innerHTML = marcas.map(m => `<option value="${esc(m)}">`).join('');
+    $('ajMarca').innerHTML = '<option value="">Todas</option>' + marcas.map(m => `<option>${esc(m)}</option>`).join('');
+  }
+  async function cambioRapido(id, campo, el) {
+    const valor = campo === 'activo' ? el.checked : Number(el.value);
+    try {
+      const upd = await api('/productos/' + id, { method:'PUT', body: JSON.stringify({ [campo]: valor }) });
+      productos = productos.map(p => p.id === id ? upd : p);
+      if (campo === 'activo') renderProductos();
+      renderResumen(); toast('✅ Guardado');
+    } catch (e) { toast('❌ ' + e.message); }
+  }
+  function editarProducto(id) {
+    const p = productos.find(x => x.id === id) || { categoria:'alimento', animal:'perro', stock:0, activo:true };
+    editId = id || null; imgUrl = p.imagen_url || null;
+    $('mpTitulo').textContent = id ? 'Editar producto' : 'Nuevo producto';
+    $('mpNombre').value = p.nombre || ''; $('mpMarca').value = p.marca || ''; $('mpPres').value = p.presentacion || '';
+    $('mpCat').value = p.categoria; $('mpAnimal').value = p.animal; $('mpPrecio').value = p.precio ?? '';
+    $('mpStock').value = p.stock; $('mpDesc').value = p.descripcion || ''; $('mpActivo').checked = p.activo;
+    $('mpFile').value = ''; $('mpImgEstado').textContent = 'JPG, PNG o WEBP. Se achica automáticamente.';
+    previewImg(); abrir('mProducto');
+  }
+  function previewImg() {
+    $('mpImgPrev').outerHTML = imgUrl ? `<img id="mpImgPrev" src="${esc(imgUrl)}" alt="">` : '<div class="ph" id="mpImgPrev">📷</div>';
+  }
+  // Achica la imagen a 900px máx. antes de subirla
+  function achicar(file) {
+    return new Promise((ok, mal) => {
+      const r = new FileReader();
+      r.onload = () => { const im = new Image(); im.onload = () => {
+        const k = Math.min(1, 900 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.85));
+      }; im.onerror = mal; im.src = r.result; };
+      r.onerror = mal; r.readAsDataURL(file);
+    });
+  }
+  async function subirImagen(input) {
+    const f = input.files[0]; if (!f) return;
+    $('mpImgEstado').textContent = '⏳ Subiendo...'; $('mpGuardar').disabled = true;
+    try {
+      const { url } = await api('/imagenes', { method:'POST', body: JSON.stringify({ nombre: f.name, contenido: await achicar(f) }) });
+      imgUrl = url; previewImg(); $('mpImgEstado').textContent = '✅ Imagen lista';
+    } catch (e) { $('mpImgEstado').textContent = '❌ ' + e.message; }
+    $('mpGuardar').disabled = false;
+  }
+  async function guardarProducto(e) {
+    e.preventDefault();
+    const body = {
+      nombre: $('mpNombre').value.trim(), marca: $('mpMarca').value.trim(), presentacion: $('mpPres').value.trim(),
+      categoria: $('mpCat').value, animal: $('mpAnimal').value, precio: Number($('mpPrecio').value),
+      stock: Number($('mpStock').value), descripcion: $('mpDesc').value.trim(), activo: $('mpActivo').checked, imagen_url: imgUrl
+    };
+    $('mpGuardar').disabled = true;
+    try {
+      await api(editId ? '/productos/' + editId : '/productos', { method: editId ? 'PUT' : 'POST', body: JSON.stringify(body) });
+      cerrar('mProducto'); toast('✅ Producto guardado'); await cargarProductos();
+    } catch (err) { toast('❌ ' + err.message); }
+    $('mpGuardar').disabled = false;
+  }
+  async function borrarProducto(id) {
+    const p = productos.find(x => x.id === id);
+    if (!confirm(`¿Borrar "${p.nombre}"? Si solo querés ocultarlo, destildá "Visible".`)) return;
+    try { await api('/productos/' + id, { method:'DELETE' }); toast('🗑 Borrado'); await cargarProductos(); } catch (e) { toast('❌ ' + e.message); }
+  }
+  function abrirAjuste() { $('ajPct').value = ''; abrir('mAjuste'); }
+  async function ajustarPrecios(e) {
+    e.preventDefault();
+    const body = { porcentaje: Number($('ajPct').value), marca: $('ajMarca').value, categoria: $('ajCat').value };
+    const alcance = [body.marca || 'todas las marcas', body.categoria || 'todas las categorías'].join(', ');
+    if (!confirm(`¿Aplicar ${body.porcentaje > 0 ? '+' : ''}${body.porcentaje}% a ${alcance}?`)) return;
+    try {
+      const r = await api('/productos/ajustar-precios', { method:'POST', body: JSON.stringify(body) });
+      cerrar('mAjuste'); toast(`✅ ${r.actualizados} precios actualizados`); await cargarProductos();
+    } catch (err) { toast('❌ ' + err.message); }
+  }
+
+  if (clave) login();
+</script>
+</body>
+</html>
