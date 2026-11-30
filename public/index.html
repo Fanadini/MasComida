@@ -99,6 +99,33 @@
   .add-btn:disabled { opacity: .45; cursor: not-allowed; }
   .track-link { color:#fff; font-weight:700; font-size:.85rem; text-decoration:none; white-space:nowrap; opacity:.9; }
   @media (max-width: 600px) { .track-link { display:none; } }
+  .product-card { cursor: pointer; }
+  .product-sizes { font-size: .8rem; color: var(--violeta-claro); font-weight: 700; margin-bottom: 6px; }
+  .desde { font-size: .75rem; font-weight: 600; color: var(--texto-suave); font-family: 'Nunito', sans-serif; }
+  #vistaProducto { display: none; max-width: 1000px; margin: 0 auto; padding: 24px 20px 60px; }
+  .volver { background: none; border: none; color: var(--violeta); font-weight: 700; font-size: .95rem; cursor: pointer; padding: 6px 0; margin-bottom: 14px; font-family: inherit; }
+  .pp { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; }
+  .pp-img { background: #fff; border-radius: var(--radio); box-shadow: var(--sombra); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 24px; font-size: 6rem; }
+  .pp-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .pp h1 { font-family: 'Baloo 2', cursive; font-size: clamp(1.5rem, 3.5vw, 2.1rem); line-height: 1.15; color: var(--texto); margin: 6px 0 10px; }
+  .pp-desc { color: var(--texto-suave); margin: 12px 0 18px; }
+  .pp-label { font-weight: 800; color: var(--violeta-oscuro); margin-bottom: 8px; font-size: .95rem; }
+  .tallas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  .talla { border: 2px solid var(--violeta-suave); background: #fff; border-radius: 14px; padding: 9px 16px; cursor: pointer; font-family: inherit; text-align: center; min-width: 84px; transition: all .15s; }
+  .talla b { display: block; font-size: 1rem; color: var(--texto); }
+  .talla span { font-size: .78rem; color: var(--texto-suave); }
+  .talla.on { border-color: var(--violeta); background: var(--violeta-suave); }
+  .talla:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
+  .pp-precio { font-family: 'Baloo 2', cursive; font-size: 2.2rem; font-weight: 800; color: var(--violeta); line-height: 1; margin-bottom: 18px; }
+  .pp-compra { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .pp-qty { display: flex; align-items: center; gap: 4px; background: var(--gris); border-radius: 50px; padding: 4px; }
+  .pp-qty button { width: 38px; height: 38px; border-radius: 50%; border: none; background: #fff; font-size: 1.2rem; cursor: pointer; color: var(--violeta); font-weight: 800; }
+  .pp-qty span { min-width: 30px; text-align: center; font-weight: 800; }
+  .pp-add { flex: 1; min-width: 180px; background: var(--violeta); color: #fff; border: none; border-radius: 50px; padding: 14px 22px; font-family: 'Baloo 2', cursive; font-weight: 700; font-size: 1.1rem; cursor: pointer; }
+  .pp-add:hover { background: var(--violeta-oscuro); }
+  .pp-add:disabled { opacity: .45; cursor: not-allowed; }
+  .pp-wa { display: inline-block; margin-top: 16px; color: #1E8E3E; font-weight: 700; text-decoration: none; }
+  @media (max-width: 700px) { .pp { grid-template-columns: 1fr; gap: 18px; } .pp-img { aspect-ratio: auto; height: 280px; } }
   .cart-item-info { flex: 1; }
   .cart-item-name { font-weight: 700; font-size: 0.88rem; }
   .cart-item-brand { font-size: 0.73rem; color: var(--texto-suave); }
@@ -222,6 +249,8 @@
   </div>
 </div>
 
+<div id="vistaProducto"></div>
+
 <footer>
   <img src="logo.png" alt="Mascomida">
   <p style="opacity:0.75;font-size:0.85rem;">Panzas llenas, colitas felices 💜</p>
@@ -306,8 +335,10 @@
         if (p) cart[id] = { ...p, qty: (hayStock(p) ? Math.min(cart[id].qty, tope(p)) : 0) }; else delete cart[id];
         if (cart[id] && cart[id].qty <= 0) delete cart[id];
       }
+      agrupar();
       updateCartUI();
       renderProducts();
+      ruta();
     } catch {
       document.getElementById('productsGrid').innerHTML = '<div class="no-results">😕 No pudimos cargar los productos. Probá de nuevo en un rato.</div>';
     }
@@ -315,32 +346,133 @@
 
   let cart = (() => { try { return JSON.parse(localStorage.getItem('mc_cart')) || {}; } catch { return {}; } })(), activeCat = 'todos', activeAnimal = 'todos';
 
+  // ── Agrupar presentaciones: mismo producto (marca + nombre) con distintos kg
+  let grupos = [];
+  const normTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  function tamano(kg) {
+    const m = /([\d.,]+)\s*(kg|g|gr|l|lt|u)/i.exec(kg || '');
+    if (!m) return 0;
+    const n = parseFloat(m[1].replace(',', '.'));
+    return /^g/i.test(m[2]) ? n / 1000 : n;
+  }
+  function agrupar() {
+    const map = new Map();
+    for (const p of products) {
+      const k = normTxt(p.brand) + '|' + normTxt(p.name);
+      if (!map.has(k)) map.set(k, { name: p.name, brand: p.brand, cat: p.cat, animal: p.animal, desc: p.desc, variantes: [] });
+      const g = map.get(k);
+      g.variantes.push(p);
+      if (!g.desc && p.desc) g.desc = p.desc;
+    }
+    grupos = [...map.values()];
+    for (const g of grupos) {
+      g.variantes.sort((a, b) => tamano(a.kg) - tamano(b.kg) || a.price - b.price);
+      const conStock = g.variantes.filter(hayStock);
+      g.principal = conStock[0] || g.variantes[0];
+      g.desde = Math.min(...(conStock.length ? conStock : g.variantes).map(v => v.price));
+      g.imagen_url = (g.variantes.find(v => v.imagen_url) || {}).imagen_url;
+      g.disponible = conStock.length > 0;
+    }
+  }
+  const grupoDe = id => grupos.find(g => g.variantes.some(v => v.id == id));
+  const urlProducto = id => '#producto/' + id;
+
   function renderProducts() {
-    const search = document.getElementById('searchInput').value.toLowerCase();
+    const search = normTxt(document.getElementById('searchInput').value);
     const grid = document.getElementById('productsGrid');
-    const filtered = products.filter(p =>
-      (activeCat === 'todos' || p.cat === activeCat) &&
-      (activeAnimal === 'todos' || p.animal === activeAnimal || p.animal === 'ambos') &&
-      (!search || p.name.toLowerCase().includes(search) || p.brand.toLowerCase().includes(search))
+    const filtered = grupos.filter(g =>
+      (activeCat === 'todos' || g.cat === activeCat) &&
+      (activeAnimal === 'todos' || g.animal === activeAnimal || g.animal === 'ambos') &&
+      (!search || normTxt(g.name + ' ' + g.brand).includes(search))
     );
     if (!filtered.length) { grid.innerHTML = '<div class="no-results">😕 No encontramos productos con ese filtro.</div>'; return; }
-    grid.innerHTML = filtered.slice(0, mostrar).map(p => `
-      <div class="product-card">
-        <div class="product-img">${img(p)}</div>
+    grid.innerHTML = filtered.slice(0, mostrar).map(g => {
+      const varias = g.variantes.length > 1, p = g.principal;
+      return `
+      <div class="product-card" onclick="location.hash = '${urlProducto(p.id)}'">
+        <div class="product-img">${img(g)}</div>
         <div class="product-body">
-          <div class="product-brand">${esc(p.brand)}</div>
-          <div><span class="badge-${p.animal}">${{perro:'🐶 Perro', gato:'🐱 Gato', ambos:'🐶🐱 Perro y gato'}[p.animal] || ''}</span></div>
-          <div class="product-name">${esc(p.name)}</div>
-          <div class="product-desc">${esc(p.desc)}${p.kg ? ' · ' + esc(p.kg) : ''}</div>
+          <div class="product-brand">${esc(g.brand)}</div>
+          <div><span class="badge-${g.animal}">${{perro:'🐶 Perro', gato:'🐱 Gato', ambos:'🐶🐱 Perro y gato'}[g.animal] || ''}</span></div>
+          <div class="product-name">${esc(g.name)}</div>
+          <div class="product-sizes">${g.variantes.map(v => esc(v.kg)).filter(Boolean).join(' · ')}</div>
           <div class="product-footer">
-            <div class="product-price">$${p.price.toLocaleString('es-AR')}</div>
-            ${hayStock(p) ? `<button class="add-btn" onclick="addToCart(${p.id})">+ Agregar</button>` : '<span class="agotado">Sin stock</span>'}
+            <div class="product-price">${varias ? '<span class="desde">desde</span> ' : ''}$${g.desde.toLocaleString('es-AR')}</div>
+            ${!g.disponible ? '<span class="agotado">Sin stock</span>'
+              : varias ? `<button class="add-btn">Elegir ›</button>`
+              : `<button class="add-btn" onclick="event.stopPropagation(); addToCart(${p.id})">+ Agregar</button>`}
           </div>
         </div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
     if (filtered.length > mostrar) grid.innerHTML += `<div class="no-results"><button class="hero-cta" onclick="mostrar += POR_PAGINA; renderProducts()">Ver más productos (${filtered.length - mostrar})</button></div>`;
   }
+
+  // ── Página de producto (#producto/ID)
+  let ppSel = null, ppQty = 1, scrollCatalogo = 0, desdeCatalogo = false;
+  function ruta() {
+    const m = /^#producto\/(\d+)/.exec(location.hash);
+    const g = m && grupoDe(m[1]);
+    const vista = document.getElementById('vistaProducto');
+    const catalogo = ['.hero', '.whatsapp-bar', '#catalogo', '.brands-section'].map(q => document.querySelector(q));
+    if (!g) {
+      vista.style.display = 'none'; catalogo.forEach(e => e && (e.style.display = ''));
+      document.title = 'Mascomida — Panzas llenas, colitas felices 🐾';
+      if (scrollCatalogo) { window.scrollTo(0, scrollCatalogo); scrollCatalogo = 0; }
+      return;
+    }
+    if (vista.style.display !== 'block') { scrollCatalogo = window.scrollY; desdeCatalogo = !!document.getElementById('productsGrid').children.length && scrollCatalogo > 0; }
+    catalogo.forEach(e => e && (e.style.display = 'none'));
+    vista.style.display = 'block';
+    ppSel = g.variantes.find(v => v.id == m[1]); ppQty = 1;
+    document.title = `${g.name} — Mascomida`;
+    renderProducto(g);
+    window.scrollTo(0, 0);
+  }
+  function renderProducto(g) {
+    const v = ppSel;
+    document.getElementById('vistaProducto').innerHTML = `
+      <button class="volver" onclick="volverCatalogo()">← Volver al catálogo</button>
+      <div class="pp">
+        <div class="pp-img">${img(v.imagen_url ? v : g)}</div>
+        <div>
+          <div class="product-brand">${esc(g.brand)}</div>
+          <span class="badge-${g.animal}">${{perro:'🐶 Perro', gato:'🐱 Gato', ambos:'🐶🐱 Perro y gato'}[g.animal] || ''}</span>
+          <h1>${esc(g.name)}</h1>
+          ${g.desc ? `<p class="pp-desc">${esc(g.desc)}</p>` : ''}
+          ${g.variantes.length > 1 || v.kg ? `<div class="pp-label">Elegí el tamaño</div>
+          <div class="tallas">${g.variantes.map(x => `
+            <button class="talla ${x.id === v.id ? 'on' : ''}" ${hayStock(x) ? '' : 'disabled'} onclick="elegirTalla(${x.id})">
+              <b>${esc(x.kg || 'Único')}</b><span>${hayStock(x) ? '$' + x.price.toLocaleString('es-AR') : 'Sin stock'}</span>
+            </button>`).join('')}</div>` : ''}
+          <div class="pp-precio">$${(v.price * ppQty).toLocaleString('es-AR')}</div>
+          <div class="pp-compra">
+            <div class="pp-qty"><button onclick="cambiarQty(-1)">−</button><span>${ppQty}</span><button onclick="cambiarQty(1)">+</button></div>
+            <button class="pp-add" ${hayStock(v) ? '' : 'disabled'} onclick="agregarDesdeProducto()">${hayStock(v) ? '🛒 Agregar al carrito' : 'Sin stock'}</button>
+          </div>
+          <a class="pp-wa" target="_blank" href="https://wa.me/5491122442473?text=${encodeURIComponent('Hola Mascomida! Consulta por ' + g.name + (v.kg ? ' ' + v.kg : ''))}">💬 Consultar por WhatsApp</a>
+        </div>
+      </div>`;
+  }
+  function elegirTalla(id) {
+    const g = grupoDe(id);
+    ppSel = g.variantes.find(v => v.id === id); ppQty = 1;
+    history.replaceState(null, '', urlProducto(id));
+    renderProducto(g);
+  }
+  function cambiarQty(d) {
+    ppQty = Math.max(1, Math.min(tope(ppSel), ppQty + d));
+    renderProducto(grupoDe(ppSel.id));
+  }
+  function agregarDesdeProducto() {
+    for (let i = 0; i < ppQty; i++) addToCart(ppSel.id);
+    ppQty = 1; renderProducto(grupoDe(ppSel.id));
+  }
+  function volverCatalogo() {
+    if (desdeCatalogo) history.back();
+    else { history.pushState(null, '', location.pathname); ruta(); }
+  }
+  window.addEventListener('hashchange', ruta);
 
   function filterCat(cat) {
     mostrar = POR_PAGINA;
