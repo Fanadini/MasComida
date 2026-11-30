@@ -151,8 +151,9 @@
   <div id="content"></div>
 </div>
 
+<script src="config.js"></script>
 <script>
-  const BACKEND_URL = ''; // vacío = mismo servidor
+  const BACKEND_URL = window.MASCOMIDA_API;
 
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ESTADOS = [
@@ -222,7 +223,7 @@
         ${renderTracker(pedido.estado)}
         <button class="refresh-btn" onclick="cargarPedido('${pedido.id}', null)">🔄 Actualizar estado</button>
         <br>
-        <a href="https://wa.me/5491124016213?text=Hola!%20Quiero%20consultar%20sobre%20mi%20pedido%20${pedido.id}" target="_blank" class="wa-btn">💬 Consultar por WhatsApp</a>
+        <a href="https://wa.me/5491122442473?text=Hola!%20Quiero%20consultar%20sobre%20mi%20pedido%20${pedido.id}" target="_blank" class="wa-btn">💬 Consultar por WhatsApp</a>
       </div>
 
       <div class="card">

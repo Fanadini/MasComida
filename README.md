@@ -1,27 +1,27 @@
 # Mascomida 🐾
 
-Tienda online + panel de administración. Un solo servidor Node (Express) sirve todo:
+Tienda online + panel de administración.
 
-| URL | Qué es |
+- **Web** (carpeta `public/`): se publica sola en GitHub Pages con cada cambio en `main` (`.github/workflows/pages.yml`).
+- **API** (`supabase/functions/api`): Supabase Edge Function con pedidos, Mercado Pago y admin. La dirección está en `public/config.js`.
+- **Base de datos e imágenes**: Supabase (`supabase_schema.sql`).
+
+| Página | Qué es |
 |---|---|
-| `/` | Tienda para clientes (catálogo, carrito, pago con Mercado Pago o pedido por WhatsApp) |
-| `/seguimiento.html?pedido=MC-XXXX` | Seguimiento del pedido para el cliente |
-| `/admin` | Panel admin: resumen de ventas, pedidos (estado, notas, WhatsApp al cliente), productos (precios, stock, imágenes, visibilidad, aumento masivo %) |
+| `index.html` | Tienda (catálogo, carrito, Mercado Pago o WhatsApp) |
+| `seguimiento.html?pedido=MC-XXXX` | Seguimiento del pedido |
+| `admin.html` | Admin: ventas, pedidos, productos, imágenes, lista del proveedor |
 
-## Puesta en marcha
-1. **Supabase**: ejecutar `supabase_schema.sql` completo en el SQL Editor (crea tablas y bucket de imágenes).
-2. **Variables**: copiar `env.example` a `.env` y completar (MP, Supabase, `ADMIN_KEY` larga y secreta).
-3. `npm install` y `npm start` → http://localhost:3000
-4. **Deploy** (Render u otro): comando `npm start`, cargar las mismas variables. En Mercado Pago el webhook queda en `BASE_URL/webhook`.
+## Configuración (Supabase → Edge Functions → Secrets)
+- `ADMIN_KEY`: clave para entrar al admin.
+- `MP_ACCESS_TOKEN`: token de Mercado Pago (sin esto, solo funciona el pedido por WhatsApp).
+- `FRONTEND_URL`: `https://fanadini.github.io/MasComida`
+
+Webhook de Mercado Pago: `https://bowfjhxlonuwcvmjdhog.supabase.co/functions/v1/api/webhook` (se envía solo en cada pago).
 
 ## Lista del proveedor
-En **Admin → Productos → Importar lista del proveedor** se sube el Excel completo tal cual llega (`public/lista-proveedor.js` lo interpreta). Antes de aplicar se ve un resumen con los cambios de costo.
-- Precio de venta = costo × (1 + margen). Margen por defecto 35%, editable por producto o masivo.
-- Si un precio se cambia a mano queda **manual** y las listas siguientes no lo pisan (botón ↺ para volver a automático).
-- Costo 0 o producto que deja de figurar → "sin stock del proveedor" (se muestra como Sin stock en la tienda).
-- Los productos nuevos entran ocultos (salvo que se tilde "Publicar nuevos"); se pueden mostrar en bloque con los filtros.
-
-## Cómo funciona
-- Los precios y el stock se leen de la base: el cliente solo manda ids y cantidades, así nadie puede alterar el precio.
-- Cuando Mercado Pago confirma el pago, el pedido pasa a **Pagado** y se descuenta el stock.
-- El admin entra con `ADMIN_KEY`.
+Admin → Productos → **Importar lista del proveedor**: se sube el Excel completo (`public/lista-proveedor.js` lo interpreta) y se ve un resumen antes de aplicar.
+- Precio de venta = costo × (1 + margen). Margen 35% por defecto, editable por producto o masivo.
+- Precio cambiado a mano = **manual**: las listas siguientes no lo pisan (↺ lo vuelve a automático).
+- Costo 0 o producto que deja de figurar → "sin stock del proveedor".
+- **Sin imagen no se publica**: tocar la miniatura en la tabla para subirla.

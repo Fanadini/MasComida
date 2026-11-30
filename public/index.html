@@ -187,7 +187,7 @@
 </div>
 
 <div class="whatsapp-bar">
-  📱 Pedidos por WhatsApp: <a href="https://wa.me/5491124016213" target="_blank">&nbsp;+54 9 11 2401-6213</a> &nbsp;·&nbsp; También podés pagar online con 💳 Mercado Pago
+  📱 Pedidos por WhatsApp: <a href="https://wa.me/5491122442473" target="_blank">&nbsp;+54 9 11 2244-2473</a> &nbsp;·&nbsp; También podés pagar online con 💳 Mercado Pago
 </div>
 
 <div id="catalogo" class="section">
@@ -225,7 +225,7 @@
 <footer>
   <img src="logo.png" alt="Mascomida">
   <p style="opacity:0.75;font-size:0.85rem;">Panzas llenas, colitas felices 💜</p>
-  <p style="margin-top:10px;">📱 <a href="https://wa.me/5491124016213">+54 9 11 2401-6213</a></p>
+  <p style="margin-top:10px;">📱 <a href="https://wa.me/5491122442473">+54 9 11 2244-2473</a></p>
   <p style="margin-top:8px;font-size:0.78rem;opacity:0.5;">© 2025 Mascomida · Todos los derechos reservados</p>
 </footer>
 
@@ -279,9 +279,9 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="config.js"></script>
 <script>
-  // Vacío = mismo servidor. Si la web está en otro dominio, poné la URL del backend.
-  const BACKEND_URL = '';
+  const BACKEND_URL = window.MASCOMIDA_API;
   const EMOJI = { alimento: '🥩', snack: '🦴', accesorio: '🧸', higiene: '🧼', salud: '💊', otros: '📦' };
   const POR_PAGINA = 48; let mostrar = POR_PAGINA;
   const hayStock = p => p.disponible && (p.stock === null || p.stock > 0);
@@ -293,7 +293,7 @@
   async function cargarProductos() {
     document.getElementById('productsGrid').innerHTML = '<div class="no-results">⏳ Cargando productos...</div>';
     try {
-      const res = await fetch(BACKEND_URL + '/api/productos');
+      const res = await fetch(BACKEND_URL + '/productos');
       if (!res.ok) throw new Error();
       products = (await res.json()).map(p => ({
         id: p.id, name: p.nombre, brand: p.marca || '', cat: p.categoria, animal: p.animal,
@@ -465,7 +465,7 @@
     let msg = '🐾 *Hola Mascomida! Quiero hacer un pedido:*\n\n';
     items.forEach(i => { msg += '▪️ ' + i.name + ' (' + i.brand + ') x' + i.qty + ' = $' + (i.price*i.qty).toLocaleString('es-AR') + '\n'; });
     msg += '\n💰 *Total: $' + total.toLocaleString('es-AR') + '*\n\n¿Pueden confirmar disponibilidad y envío? 🙏';
-    window.open('https://wa.me/5491124016213?text=' + encodeURIComponent(msg), '_blank');
+    window.open('https://wa.me/5491122442473?text=' + encodeURIComponent(msg), '_blank');
   }
 
   function showToast(msg) {

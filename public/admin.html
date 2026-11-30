@@ -139,7 +139,7 @@
         <button data-v="pedidos">📦 Pedidos</button>
         <button data-v="productos">🏷️ Productos</button>
       </nav>
-      <a href="/" target="_blank">Ver tienda ↗</a>
+      <a href="./" target="_blank">Ver tienda ↗</a>
       <button class="salir" onclick="salir()">Salir</button>
     </div>
   </header>
@@ -265,8 +265,9 @@
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="lista-proveedor.js"></script>
+<script src="config.js"></script>
 <script>
-  const API = '/admin/api'; // si el admin se sirve desde otro dominio, poné acá la URL del backend + '/admin/api'
+  const API = window.MASCOMIDA_API + '/admin';
   const ESTADOS = {
     pendiente_pago:'💳 Pendiente de pago', pago_pendiente:'⏳ Pago en proceso', pagado:'✅ Pagado',
     pago_rechazado:'❌ Pago rechazado', confirmado:'📋 Confirmado', preparando:'📦 Preparando',
@@ -291,7 +292,7 @@
 
   async function api(ruta, opts = {}) {
     const res = await fetch(API + ruta, { ...opts, headers: { 'Content-Type':'application/json', 'x-admin-key': clave, ...(opts.headers || {}) } });
-    if (res.status === 401) { salir(); throw new Error('Sesión vencida'); }
+    if (res.status === 401) { if ($('app').style.display === 'block') salir(); throw new Error('No autorizado'); }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Error del servidor');
     return data;
@@ -361,7 +362,7 @@
     const p = pedidos.find(x => x.id === id); if (!p) return;
     const tel = String(p.comprador_telefono || '').replace(/\D/g, '');
     const waTel = tel.startsWith('54') ? tel : '549' + tel.replace(/^0/, '');
-    const msg = `Hola ${p.comprador_nombre}! Te escribimos de Mascomida 🐾 por tu pedido ${p.id}. Estado: ${(ESTADOS[p.estado] || '').replace(/^\S+\s/, '')}. Seguilo acá: ${location.origin}/seguimiento.html?pedido=${p.id}`;
+    const msg = `Hola ${p.comprador_nombre}! Te escribimos de Mascomida 🐾 por tu pedido ${p.id}. Estado: ${(ESTADOS[p.estado] || '').replace(/^\S+\s/, '')}. Seguilo acá: ${new URL('seguimiento.html', location.href).href}?pedido=${p.id}`;
     $('mPedidoBody').innerHTML = `
       <h2>Pedido ${esc(p.id)}</h2>
       <div class="det-row"><span>Fecha</span><span>${fecha(p.created_at)}</span></div>
