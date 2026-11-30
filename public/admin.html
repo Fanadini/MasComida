@@ -96,6 +96,14 @@
   .switch { display:flex; align-items:center; gap:8px; font-weight:700; }
   .switch input { width:auto; }
 
+  .badge { font-size:.7rem; font-weight:800; padding:2px 7px; border-radius:10px; background:#FFF4D6; color:var(--warn); white-space:nowrap; }
+  .badge.gris { background:#eee; color:#555; }
+  .resumen-imp { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:14px 0; }
+  .resumen-imp div { background:var(--fondo); border-radius:10px; padding:10px 12px; font-size:.85rem; color:var(--suave); }
+  .resumen-imp b { display:block; font-size:1.3rem; color:var(--violeta-oscuro); font-family:'Baloo 2',cursive; }
+  .lista-cambios { max-height:220px; overflow-y:auto; font-size:.85rem; border:1px solid var(--borde); border-radius:10px; padding:6px 10px; }
+  .lista-cambios div { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid var(--fondo); }
+  .sube { color:var(--bad); font-weight:700; } .baja { color:var(--ok); font-weight:700; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--violeta-oscuro); color:#fff; padding:11px 20px; border-radius:12px; font-weight:700; transition:transform .25s; z-index:99; max-width:90vw; }
   .toast.on { transform:translateX(-50%) translateY(0); }
 
@@ -158,13 +166,23 @@
     <section class="vista" id="v-productos">
       <div class="barra">
         <h2>Productos</h2>
-        <input id="qProd" placeholder="Buscar producto o marca..." oninput="renderProductos()">
-        <button class="btn sec" onclick="abrirAjuste()">％ Ajustar precios</button>
-        <button class="btn amar" onclick="editarProducto()">＋ Nuevo producto</button>
+        <button class="btn" onclick="abrirImportar()">📥 Importar lista del proveedor</button>
+        <button class="btn sec" onclick="abrirAjuste()">％ Márgenes / precios</button>
+        <button class="btn amar" onclick="editarProducto()">＋ Nuevo</button>
       </div>
-      <p style="color:var(--suave);font-size:.85rem;margin-bottom:10px;">Tip: podés cambiar precio y stock directo en la tabla (se guarda al salir del campo).</p>
+      <div class="barra">
+        <input id="qProd" placeholder="Buscar producto o marca..." oninput="renderProductos()">
+        <select id="fCat" onchange="renderProductos()"><option value="">Todas las categorías</option><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="higiene">Higiene</option><option value="salud">Salud</option><option value="accesorio">Accesorio</option><option value="otros">Otros</option></select>
+        <select id="fVis" onchange="renderProductos()">
+          <option value="">Todos</option><option value="visibles">Visibles en tienda</option><option value="ocultos">Ocultos</option>
+          <option value="sinprov">Sin stock del proveedor</option><option value="manual">Con precio manual</option>
+        </select>
+        <button class="btn sm sec" onclick="visibilidadFiltrados(true)">👁 Mostrar filtrados</button>
+        <button class="btn sm sec" onclick="visibilidadFiltrados(false)">🙈 Ocultar filtrados</button>
+      </div>
+      <p style="color:var(--suave);font-size:.85rem;margin-bottom:10px;"><span id="cuentaProd"></span> Precio = costo + margen. Si cambiás el precio a mano queda marcado <span class="badge">manual</span> y la lista no lo pisa (↺ lo vuelve a automático). Stock vacío = no se controla.</p>
       <div class="tabla-wrap"><table>
-        <thead><tr><th></th><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Stock</th><th>Visible</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Producto</th><th>Categoría</th><th class="num">Costo</th><th class="num">Margen %</th><th class="num">Precio venta</th><th class="num">Stock</th><th>Visible</th><th></th></tr></thead>
         <tbody id="tProductos"></tbody>
       </table></div>
     </section>
@@ -184,13 +202,16 @@
   <div class="grid2">
     <div class="campo"><label>Marca</label><input id="mpMarca" list="marcas"></div>
     <div class="campo"><label>Presentación</label><input id="mpPres" placeholder="15 kg"></div>
-    <div class="campo"><label>Categoría</label><select id="mpCat"><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="accesorio">Accesorio</option></select></div>
-    <div class="campo"><label>Animal</label><select id="mpAnimal"><option value="perro">Perro</option><option value="gato">Gato</option></select></div>
-    <div class="campo"><label>Precio ($) *</label><input id="mpPrecio" type="number" min="0" step="1" required></div>
-    <div class="campo"><label>Stock</label><input id="mpStock" type="number" min="0" step="1" value="0"></div>
+    <div class="campo"><label>Categoría</label><select id="mpCat"><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="higiene">Higiene</option><option value="salud">Salud</option><option value="accesorio">Accesorio</option><option value="otros">Otros</option></select></div>
+    <div class="campo"><label>Animal</label><select id="mpAnimal"><option value="perro">Perro</option><option value="gato">Gato</option><option value="ambos">Ambos</option></select></div>
+    <div class="campo"><label>Costo ($)</label><input id="mpCosto" type="number" min="0" step="0.01" oninput="calcPrecioModal()"></div>
+    <div class="campo"><label>Margen (%)</label><input id="mpMargen" type="number" min="0" step="0.1" value="35" oninput="calcPrecioModal()"></div>
+    <div class="campo"><label>Precio de venta ($) *</label><input id="mpPrecio" type="number" min="0" step="1" required oninput="$('mpManual').checked = true"></div>
+    <div class="campo"><label>Stock propio</label><input id="mpStock" type="number" min="0" step="1" placeholder="vacío = sin control"></div>
   </div>
   <div class="campo"><label>Descripción</label><textarea id="mpDesc" rows="2"></textarea></div>
-  <label class="switch"><input type="checkbox" id="mpActivo" checked> Visible en la tienda</label>
+  <label class="switch"><input type="checkbox" id="mpManual" onchange="calcPrecioModal()"> Precio manual (no se recalcula con la lista)</label>
+  <label class="switch" style="margin-top:8px"><input type="checkbox" id="mpActivo" checked> Visible en la tienda</label>
   <div class="acciones">
     <button type="button" class="btn sec" onclick="cerrar('mProducto')">Cancelar</button>
     <button class="btn" id="mpGuardar">Guardar</button>
@@ -200,12 +221,15 @@
 
 <!-- Modal ajuste de precios -->
 <div class="fondo" id="mAjuste"><form class="modal" onsubmit="ajustarPrecios(event)">
-  <h2>Ajustar precios</h2>
-  <p style="color:var(--suave);font-size:.9rem;margin-bottom:14px;">Aplica un porcentaje a varios productos a la vez (ej: 8 para aumentar 8%, -5 para bajar 5%).</p>
+  <h2>Márgenes y precios</h2>
+  <div class="campo"><label>Qué querés hacer</label><select id="ajModo">
+    <option value="margen">Fijar margen sobre el costo (ej: 35) — recalcula y saca precios manuales</option>
+    <option value="aumento">Aumentar/bajar precio de venta un % (ej: 8 o -5) — quedan como manuales</option>
+  </select></div>
   <div class="grid2">
     <div class="campo"><label>Porcentaje *</label><input id="ajPct" type="number" step="0.1" required></div>
     <div class="campo"><label>Marca</label><select id="ajMarca"></select></div>
-    <div class="campo"><label>Categoría</label><select id="ajCat"><option value="">Todas</option><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="accesorio">Accesorio</option></select></div>
+    <div class="campo"><label>Categoría</label><select id="ajCat"><option value="">Todas</option><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="higiene">Higiene</option><option value="salud">Salud</option><option value="accesorio">Accesorio</option><option value="otros">Otros</option></select></div>
   </div>
   <div class="acciones">
     <button type="button" class="btn sec" onclick="cerrar('mAjuste')">Cancelar</button>
@@ -213,11 +237,29 @@
   </div>
 </form></div>
 
+<!-- Modal importar lista -->
+<div class="fondo" id="mImportar"><div class="modal">
+  <h2>📥 Importar lista del proveedor</h2>
+  <p style="color:var(--suave);font-size:.9rem;margin-bottom:14px;">Subí el Excel completo tal cual te lo manda el proveedor. Vas a ver un resumen antes de aplicar.</p>
+  <div class="campo"><input type="file" id="impFile" accept=".xlsx,.xls" onchange="leerArchivo(this)"></div>
+  <div class="grid2">
+    <div class="campo"><label>Margen para productos nuevos (%)</label><input id="impMargen" type="number" value="35" step="0.1"></div>
+    <div class="campo" style="display:flex;align-items:flex-end"><label class="switch"><input type="checkbox" id="impPublicar"> Publicar productos nuevos en la tienda</label></div>
+  </div>
+  <div id="impPreview"></div>
+  <div class="acciones">
+    <button class="btn sec" onclick="cerrar('mImportar')">Cancelar</button>
+    <button class="btn" id="impAplicar" onclick="aplicarImportacion()" disabled>Aplicar</button>
+  </div>
+</div></div>
+
 <!-- Modal pedido -->
 <div class="fondo" id="mPedido"><div class="modal" id="mPedidoBody"></div></div>
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="lista-proveedor.js"></script>
 <script>
   const API = '/admin/api'; // si el admin se sirve desde otro dominio, poné acá la URL del backend + '/admin/api'
   const ESTADOS = {
@@ -226,7 +268,8 @@
     en_camino:'🚗 En camino', entregado:'🎉 Entregado', cancelado:'🚫 Cancelado'
   };
   const VENDIDO = ['pagado','confirmado','preparando','en_camino','entregado'];
-  const EMOJI = { alimento:'🥩', snack:'🦴', accesorio:'🧸' };
+  const EMOJI = { alimento:'🥩', snack:'🦴', accesorio:'🧸', higiene:'🧼', salud:'💊', otros:'📦' };
+  const ANIMAL = { perro:'🐶', gato:'🐱', ambos:'🐶🐱' };
   let clave = sessionStorage.getItem('mc_admin') || '';
   let pedidos = [], productos = [], editId = null, imgUrl = null;
 
@@ -287,7 +330,7 @@
     $('porPreparar').innerHTML = preparar.length ? preparar.map(p =>
       `<div class="det-row" style="cursor:pointer" onclick="verPedido('${esc(p.id)}')"><span>${esc(p.id)} · ${esc(p.comprador_nombre)}</span><span>${chip(p.estado)}</span></div>`).join('')
       : '<div class="vacio">Nada pendiente 🎉</div>';
-    const bajos = productos.filter(p => p.activo && p.stock <= 5);
+    const bajos = productos.filter(p => p.activo && p.stock !== null && p.stock <= 5);
     $('stockBajo').innerHTML = bajos.length ? bajos.map(p =>
       `<div class="det-row"><span>${esc(p.nombre)} ${esc(p.presentacion || '')}</span><span class="stock-bajo">${p.stock} u.</span></div>`).join('')
       : '<div class="vacio">Todo con stock 👍</div>';
@@ -346,42 +389,64 @@
   async function cargarProductos() {
     try { productos = await api('/productos'); renderProductos(); renderResumen(); } catch (e) { toast('❌ ' + e.message); }
   }
+  const MAX_FILAS = 200;
+  function filtrarProductos() {
+    const q = $('qProd').value.toLowerCase(), cat = $('fCat').value, vis = $('fVis').value;
+    return productos.filter(p => (!q || (p.nombre + ' ' + (p.marca || '') + ' ' + (p.presentacion || '')).toLowerCase().includes(q)) &&
+      (!cat || p.categoria === cat) &&
+      (!vis || (vis === 'visibles' && p.activo) || (vis === 'ocultos' && !p.activo) ||
+        (vis === 'sinprov' && !p.disponible_proveedor) || (vis === 'manual' && p.precio_manual)));
+  }
   function renderProductos() {
-    const q = $('qProd').value.toLowerCase();
-    const lista = productos.filter(p => !q || (p.nombre + ' ' + (p.marca || '')).toLowerCase().includes(q));
-    $('tProductos').innerHTML = lista.length ? lista.map(p => `
+    const lista = filtrarProductos();
+    $('cuentaProd').textContent = lista.length > MAX_FILAS ? `Mostrando ${MAX_FILAS} de ${lista.length} (usá el buscador o los filtros).` : `${lista.length} productos.`;
+    $('tProductos').innerHTML = lista.length ? lista.slice(0, MAX_FILAS).map(p => `
       <tr class="${p.activo ? '' : 'inactivo'}">
         <td>${thumb(p)}</td>
-        <td><b>${esc(p.nombre)}</b><br><small style="color:var(--suave)">${esc(p.marca || '')} ${p.presentacion ? '· ' + esc(p.presentacion) : ''}</small></td>
-        <td>${EMOJI[p.categoria] || ''} ${esc(p.categoria)} · ${p.animal === 'gato' ? '🐱' : '🐶'}</td>
-        <td class="num"><input class="inline" type="number" min="0" value="${Number(p.precio)}" onchange="cambioRapido(${p.id}, 'precio', this)"></td>
-        <td class="num"><input class="inline ${p.stock <= 5 ? 'stock-bajo' : ''}" type="number" min="0" value="${p.stock}" onchange="cambioRapido(${p.id}, 'stock', this)" style="width:80px"></td>
+        <td><b>${esc(p.nombre)}</b> ${p.disponible_proveedor === false ? '<span class="badge gris">sin stock prov.</span>' : ''}<br><small style="color:var(--suave)">${esc(p.marca || '')} ${p.presentacion ? '· ' + esc(p.presentacion) : ''}</small></td>
+        <td>${EMOJI[p.categoria] || ''} ${esc(p.categoria)} · ${ANIMAL[p.animal] || ''}</td>
+        <td class="num">${p.costo != null ? plata(p.costo) : '—'}</td>
+        <td class="num"><input class="inline" type="number" min="0" step="0.1" value="${Number(p.margen ?? 35)}" onchange="cambioRapido(${p.id}, 'margen', this)" style="width:70px"></td>
+        <td class="num">${p.precio_manual ? `<span class="badge" title="Precio manual">manual</span> <button class="btn sm sec" title="Volver a costo + margen" onclick="cambioRapido(${p.id}, 'auto', this)">↺</button> ` : ''}<input class="inline" type="number" min="0" value="${Number(p.precio)}" onchange="cambioRapido(${p.id}, 'precio', this)"></td>
+        <td class="num"><input class="inline ${p.stock !== null && p.stock <= 5 ? 'stock-bajo' : ''}" type="number" min="0" value="${p.stock ?? ''}" placeholder="—" onchange="cambioRapido(${p.id}, 'stock', this)" style="width:70px"></td>
         <td><input type="checkbox" ${p.activo ? 'checked' : ''} onchange="cambioRapido(${p.id}, 'activo', this)" style="width:auto"></td>
         <td style="white-space:nowrap"><button class="btn sm sec" onclick="editarProducto(${p.id})">Editar</button>
           <button class="btn sm peligro" onclick="borrarProducto(${p.id})">🗑</button></td>
-      </tr>`).join('') : '<tr><td colspan="7" class="vacio">No hay productos</td></tr>';
+      </tr>`).join('') : '<tr><td colspan="9" class="vacio">No hay productos</td></tr>';
     const marcas = [...new Set(productos.map(p => p.marca).filter(Boolean))].sort();
     $('marcas').innerHTML = marcas.map(m => `<option value="${esc(m)}">`).join('');
     $('ajMarca').innerHTML = '<option value="">Todas</option>' + marcas.map(m => `<option>${esc(m)}</option>`).join('');
   }
+  async function visibilidadFiltrados(activo) {
+    const ids = filtrarProductos().map(p => p.id);
+    if (!ids.length || !confirm(`¿${activo ? 'Mostrar' : 'Ocultar'} ${ids.length} productos en la tienda?`)) return;
+    try { await api('/productos/visibilidad', { method:'POST', body: JSON.stringify({ ids, activo }) }); toast('✅ Listo'); await cargarProductos(); }
+    catch (e) { toast('❌ ' + e.message); }
+  }
   async function cambioRapido(id, campo, el) {
-    const valor = campo === 'activo' ? el.checked : Number(el.value);
+    const body = campo === 'activo' ? { activo: el.checked } : campo === 'auto' ? { precio_manual: false }
+      : campo === 'stock' ? { stock: el.value === '' ? null : Number(el.value) } : { [campo]: Number(el.value) };
     try {
-      const upd = await api('/productos/' + id, { method:'PUT', body: JSON.stringify({ [campo]: valor }) });
+      const upd = await api('/productos/' + id, { method:'PUT', body: JSON.stringify(body) });
       productos = productos.map(p => p.id === id ? upd : p);
-      if (campo === 'activo') renderProductos();
+      if (campo !== 'stock') renderProductos();
       renderResumen(); toast('✅ Guardado');
     } catch (e) { toast('❌ ' + e.message); }
   }
   function editarProducto(id) {
-    const p = productos.find(x => x.id === id) || { categoria:'alimento', animal:'perro', stock:0, activo:true };
+    const p = productos.find(x => x.id === id) || { categoria:'alimento', animal:'perro', stock:null, activo:true, margen:35, precio_manual:false };
     editId = id || null; imgUrl = p.imagen_url || null;
     $('mpTitulo').textContent = id ? 'Editar producto' : 'Nuevo producto';
     $('mpNombre').value = p.nombre || ''; $('mpMarca').value = p.marca || ''; $('mpPres').value = p.presentacion || '';
     $('mpCat').value = p.categoria; $('mpAnimal').value = p.animal; $('mpPrecio').value = p.precio ?? '';
-    $('mpStock').value = p.stock; $('mpDesc').value = p.descripcion || ''; $('mpActivo').checked = p.activo;
+    $('mpStock').value = p.stock ?? ''; $('mpCosto').value = p.costo ?? ''; $('mpMargen').value = p.margen ?? 35;
+    $('mpManual').checked = !!p.precio_manual; $('mpDesc').value = p.descripcion || ''; $('mpActivo').checked = p.activo;
     $('mpFile').value = ''; $('mpImgEstado').textContent = 'JPG, PNG o WEBP. Se achica automáticamente.';
     previewImg(); abrir('mProducto');
+  }
+  function calcPrecioModal() {
+    const c = Number($('mpCosto').value), m = Number($('mpMargen').value);
+    if (!$('mpManual').checked && c > 0) $('mpPrecio').value = Math.round(c * (1 + m / 100));
   }
   function previewImg() {
     $('mpImgPrev').outerHTML = imgUrl ? `<img id="mpImgPrev" src="${esc(imgUrl)}" alt="">` : '<div class="ph" id="mpImgPrev">📷</div>';
@@ -413,7 +478,9 @@
     const body = {
       nombre: $('mpNombre').value.trim(), marca: $('mpMarca').value.trim(), presentacion: $('mpPres').value.trim(),
       categoria: $('mpCat').value, animal: $('mpAnimal').value, precio: Number($('mpPrecio').value),
-      stock: Number($('mpStock').value), descripcion: $('mpDesc').value.trim(), activo: $('mpActivo').checked, imagen_url: imgUrl
+      stock: $('mpStock').value === '' ? null : Number($('mpStock').value),
+      costo: $('mpCosto').value === '' ? null : Number($('mpCosto').value), margen: Number($('mpMargen').value || 35),
+      precio_manual: $('mpManual').checked, descripcion: $('mpDesc').value.trim(), activo: $('mpActivo').checked, imagen_url: imgUrl
     };
     $('mpGuardar').disabled = true;
     try {
@@ -430,13 +497,57 @@
   function abrirAjuste() { $('ajPct').value = ''; abrir('mAjuste'); }
   async function ajustarPrecios(e) {
     e.preventDefault();
-    const body = { porcentaje: Number($('ajPct').value), marca: $('ajMarca').value, categoria: $('ajCat').value };
+    const body = { modo: $('ajModo').value, porcentaje: Number($('ajPct').value), marca: $('ajMarca').value, categoria: $('ajCat').value };
     const alcance = [body.marca || 'todas las marcas', body.categoria || 'todas las categorías'].join(', ');
-    if (!confirm(`¿Aplicar ${body.porcentaje > 0 ? '+' : ''}${body.porcentaje}% a ${alcance}?`)) return;
+    const que = body.modo === 'margen' ? `fijar margen ${body.porcentaje}%` : `${body.porcentaje > 0 ? 'aumentar' : 'bajar'} ${Math.abs(body.porcentaje)}% el precio`;
+    if (!confirm(`¿${que} en ${alcance}?`)) return;
     try {
       const r = await api('/productos/ajustar-precios', { method:'POST', body: JSON.stringify(body) });
       cerrar('mAjuste'); toast(`✅ ${r.actualizados} precios actualizados`); await cargarProductos();
     } catch (err) { toast('❌ ' + err.message); }
+  }
+
+  // ── Importar lista del proveedor
+  let importados = [];
+  function abrirImportar() { $('impFile').value = ''; $('impPreview').innerHTML = ''; $('impAplicar').disabled = true; importados = []; abrir('mImportar'); }
+  async function leerArchivo(input) {
+    const f = input.files[0]; if (!f) return;
+    $('impPreview').innerHTML = '<p>⏳ Leyendo...</p>'; $('impAplicar').disabled = true;
+    try {
+      importados = leerListaProveedor(await f.arrayBuffer());
+      if (importados.length < 10) throw new Error('No encontré productos. ¿Es la lista del proveedor?');
+      const porCodigo = new Map(productos.filter(p => p.codigo_proveedor).map(p => [p.codigo_proveedor, p]));
+      const codigos = new Set(importados.map(i => i.codigo));
+      const nuevos = importados.filter(i => !porCodigo.has(i.codigo) && i.costo > 0);
+      const sinStock = importados.filter(i => !(i.costo > 0));
+      const faltan = productos.filter(p => p.codigo_proveedor && !codigos.has(p.codigo_proveedor) && p.disponible_proveedor);
+      const cambios = importados.map(i => ({ i, p: porCodigo.get(i.codigo) }))
+        .filter(({ i, p }) => p && i.costo > 0 && p.costo > 0 && Math.abs(i.costo - p.costo) >= 1)
+        .map(({ i, p }) => ({ nombre: `${p.nombre} ${p.presentacion || ''}`, antes: Number(p.costo), ahora: i.costo, pct: (i.costo / p.costo - 1) * 100, manual: p.precio_manual }))
+        .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+      $('impPreview').innerHTML = `
+        <div class="resumen-imp">
+          <div><b>${importados.length}</b>productos en la lista</div>
+          <div><b>${cambios.length}</b>cambian de costo</div>
+          <div><b>${nuevos.length}</b>nuevos</div>
+          <div><b>${sinStock.length + faltan.length}</b>sin stock del proveedor${faltan.length ? ` (${faltan.length} ya no figuran)` : ''}</div>
+        </div>
+        ${cambios.length ? `<div class="lista-cambios">${cambios.slice(0, 150).map(c => `<div><span>${esc(c.nombre)}${c.manual ? ' <span class="badge">manual</span>' : ''}</span>
+          <span>${plata(c.antes)} → ${plata(c.ahora)} <span class="${c.pct > 0 ? 'sube' : 'baja'}">${c.pct > 0 ? '+' : ''}${c.pct.toFixed(1)}%</span></span></div>`).join('')}</div>` : ''}
+        <p style="font-size:.82rem;color:var(--suave);margin-top:8px;">Los precios de venta se recalculan con el margen de cada producto, salvo los marcados como manuales.</p>`;
+      $('impAplicar').disabled = false;
+    } catch (e) { $('impPreview').innerHTML = `<p class="err">❌ ${esc(e.message)}</p>`; }
+  }
+  async function aplicarImportacion() {
+    const btn = $('impAplicar'); btn.disabled = true; btn.textContent = '⏳ Aplicando...';
+    try {
+      const r = await api('/importar-costos', { method:'POST', body: JSON.stringify({
+        items: importados, margen: Number($('impMargen').value || 35), publicar_nuevos: $('impPublicar').checked }) });
+      cerrar('mImportar');
+      toast(`✅ ${r.actualizados} actualizados · ${r.nuevos} nuevos · ${r.sin_stock + r.faltantes} sin stock`);
+      await cargarProductos();
+    } catch (e) { toast('❌ ' + e.message); btn.disabled = false; }
+    btn.textContent = 'Aplicar';
   }
 
   if (clave) login();
