@@ -179,12 +179,15 @@
       <div class="barra">
         <input id="qProd" placeholder="Buscar producto o marca..." oninput="renderProductos()">
         <select id="fCat" onchange="renderProductos()"><option value="">Todas las categorías</option><option value="alimento">Alimento</option><option value="snack">Snack</option><option value="higiene">Higiene</option><option value="salud">Salud</option><option value="accesorio">Accesorio</option><option value="otros">Otros</option></select>
+        <select id="fProv" onchange="renderProductos()">
+          <option value="">Con y sin stock prov.</option><option value="con">✅ Con stock prov.</option><option value="sin">⛔ Sin stock prov.</option>
+        </select>
         <select id="fImg" onchange="renderProductos()">
           <option value="">Con y sin imagen</option><option value="con">📷 Con imagen</option><option value="sin">🚫 Sin imagen (no se publican)</option>
         </select>
         <select id="fVis" onchange="renderProductos()">
           <option value="">Todos</option><option value="visibles">Visibles en tienda</option><option value="ocultos">Ocultos</option>
-          <option value="sinprov">Sin stock del proveedor</option><option value="manual">Con precio manual</option><option value="destacados">⭐ Destacados del mes</option>
+          <option value="manual">Con precio manual</option><option value="destacados">⭐ Destacados del mes</option>
         </select>
         <button class="btn sm sec" onclick="visibilidadFiltrados(true)">👁 Mostrar filtrados</button>
         <button class="btn sm sec" onclick="visibilidadFiltrados(false)">🙈 Ocultar filtrados</button>
@@ -434,12 +437,13 @@
       (distinto ? `<br><small style="color:var(--warn)">real ${real.toFixed(1)}%</small>` : '');
   }
   function filtrarProductos() {
-    const q = $('qProd').value.toLowerCase(), cat = $('fCat').value, vis = $('fVis').value, img = $('fImg').value;
+    const q = $('qProd').value.toLowerCase(), cat = $('fCat').value, vis = $('fVis').value, img = $('fImg').value, prov = $('fProv').value;
     return productos.filter(p => (!q || (p.nombre + ' ' + (p.marca || '') + ' ' + (p.presentacion || '')).toLowerCase().includes(q)) &&
       (!cat || p.categoria === cat) &&
       (!img || (img === "con") === !!p.imagen_url) &&
+      (!prov || (prov === "con") === (p.disponible_proveedor !== false)) &&
       (!vis || (vis === 'visibles' && p.activo) || (vis === 'ocultos' && !p.activo) ||
-        (vis === 'sinprov' && !p.disponible_proveedor) || (vis === 'manual' && p.precio_manual) || (vis === 'destacados' && p.destacado)));
+        (vis === 'manual' && p.precio_manual) || (vis === 'destacados' && p.destacado)));
   }
   function renderProductos() {
     const lista = filtrarProductos();
