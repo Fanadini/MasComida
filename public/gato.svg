@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="244 90 150 246" role="img" aria-label="Gato">
+  <!-- GATO -->
+  <g stroke="#FAF3B0" stroke-width="7" stroke-linejoin="round">
+    <path d="M262 330 C258 274 276 248 318 246 C360 248 378 274 374 330 Z" fill="#4A2275"/>
+    <path d="M262 170 L264 98 L306 140 Z" fill="#6B35A6"/>
+    <path d="M374 170 L372 98 L330 140 Z" fill="#6B35A6"/>
+    <path d="M318 132 C366 132 388 164 386 202 C384 244 354 266 318 266 C282 266 252 244 250 202 C248 164 270 132 318 132 Z" fill="#6B35A6"/>
+  </g>
+  <path d="M272 112 L278 138 L295 142 Z M364 112 L358 138 L341 142 Z" fill="#F28FB8" opacity=".85"/>
+  <path d="M286 192 C292 182 304 182 308 192" stroke="#1E0F38" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M328 192 C332 182 344 182 350 192" stroke="#1E0F38" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M310 212 L326 212 L318 222 Z" fill="#F28FB8" stroke="#F28FB8" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M318 222 C318 232 306 236 302 228 M318 222 C318 232 330 236 334 228" stroke="#FAF3B0" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <g stroke="#FAF3B0" stroke-width="3" stroke-linecap="round" opacity=".9">
+    <path d="M296 218 L262 212 M296 226 L264 232"/><path d="M340 218 L374 212 M340 226 L372 232"/>
+  </g>
+
+</svg>

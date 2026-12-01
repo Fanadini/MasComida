@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 84 260 252" role="img" aria-label="Perro">
+  <!-- PERRO -->
+  <g stroke="#FAF3B0" stroke-width="7" stroke-linejoin="round">
+    <path d="M118 330 C112 262 128 228 178 224 C228 228 244 262 238 330 Z" fill="#4A2275"/>
+    <path d="M110 120 C70 120 58 190 82 228 C96 248 122 236 126 206 Z" fill="#3D1A6E"/>
+    <path d="M246 120 C286 120 298 190 274 228 C260 248 234 236 230 206 Z" fill="#3D1A6E"/>
+    <path d="M178 92 C238 92 262 140 260 188 C258 240 222 268 178 268 C134 268 98 240 96 188 C94 140 118 92 178 92 Z" fill="#6B35A6"/>
+  </g>
+  <ellipse cx="178" cy="222" rx="50" ry="38" fill="#FAF3B0"/>
+  <circle cx="146" cy="170" r="11" fill="#1E0F38"/><circle cx="210" cy="170" r="11" fill="#1E0F38"/>
+  <circle cx="149" cy="166" r="3.5" fill="#fff"/><circle cx="213" cy="166" r="3.5" fill="#fff"/>
+  <path d="M162 200 C162 190 194 190 194 200 C194 210 184 216 178 216 C172 216 162 210 162 200 Z" fill="#1E0F38"/>
+  <path d="M178 216 L178 228 M160 230 C168 240 188 240 196 230" stroke="#1E0F38" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <path d="M170 236 C170 254 186 254 186 236 Z" fill="#F28FB8"/>
+
+</svg>

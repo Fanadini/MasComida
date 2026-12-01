@@ -114,6 +114,46 @@
   .track-link { color:#fff; font-weight:700; font-size:.85rem; text-decoration:none; white-space:nowrap; opacity:.9; }
   @media (max-width: 600px) { .track-link { display:none; } }
   .product-card { cursor: pointer; }
+  /* Barra superior */
+  .topbar { background: var(--violeta-oscuro); color: rgba(255,255,255,.85); font-size: .8rem; font-weight: 600; }
+  .topbar-inner { max-width: 1100px; margin: 0 auto; padding: 6px 20px; display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+  .topbar a { color: var(--amarillo); text-decoration: none; }
+  .repetir-btn { display: none; background: rgba(255,255,255,.14); color: #fff; border: 1.5px solid rgba(255,255,255,.35); border-radius: 50px; padding: 8px 14px; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+  .repetir-btn:hover { background: rgba(255,255,255,.24); }
+  /* Envío programado en el carrito */
+  .programado { background: var(--violeta-suave); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: .88rem; }
+  .programado label { font-weight: 800; color: var(--violeta-oscuro); display: block; margin-bottom: 6px; }
+  .programado select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--violeta-claro); font-family: inherit; font-size: .9rem; background: #fff; }
+  .programado small { display: block; margin-top: 6px; color: var(--texto-suave); }
+  /* Secciones de inicio */
+  .mascotas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 36px; }
+  .mascota-card { border: none; border-radius: var(--radio); padding: 18px 22px; display: flex; align-items: center; gap: 18px; cursor: pointer; text-align: left; font-family: inherit; box-shadow: var(--sombra); transition: transform .2s, box-shadow .2s; }
+  .mascota-card:hover { transform: translateY(-3px); box-shadow: var(--sombra-hover); }
+  .mascota-card.perro { background: linear-gradient(135deg, var(--amarillo-claro), var(--amarillo)); }
+  .mascota-card.gato { background: linear-gradient(135deg, var(--violeta-suave), #d9c4fb); }
+  .mascota-card img { width: 96px; height: 96px; flex-shrink: 0; }
+  .mascota-card b { display: block; font-family: 'Baloo 2', cursive; font-size: 1.5rem; color: var(--violeta-oscuro); line-height: 1.1; }
+  .mascota-card span { color: var(--violeta); font-weight: 700; font-size: .9rem; }
+  .destacados { display: none; margin-bottom: 36px; }
+  .destacados-fila { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 16px; overflow-x: auto; padding: 4px 4px 14px; scroll-snap-type: x mandatory; }
+  .destacados-fila .product-card { scroll-snap-align: start; }
+  .brand-chip { cursor: pointer; border: none; font-family: inherit; }
+  .brand-chip small { color: var(--texto-suave); font-weight: 600; margin-left: 4px; }
+  .footer-links { max-width: 1100px; margin: 22px auto 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px; text-align: left; }
+  .footer-links h5 { font-family: 'Baloo 2', cursive; color: #fff; font-size: 1rem; margin-bottom: 6px; }
+  .footer-links a { display: block; color: rgba(255,255,255,.8); padding: 3px 0; font-size: .88rem; }
+  .footer-links a:hover { color: var(--amarillo); }
+  .arrepentimiento-btn { display: inline-block; margin-top: 14px; border: 1.5px solid var(--amarillo); color: var(--amarillo) !important; border-radius: 50px; padding: 7px 16px; font-weight: 800; }
+  @media (max-width: 600px) {
+    .topbar-inner span.opc { display: none; }
+    .repetir-btn { padding: 7px 10px; font-size: .78rem; }
+    .mascotas-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mascota-card { flex-direction: column; text-align: center; padding: 14px 10px; gap: 8px; }
+    .mascota-card img { width: 72px; height: 72px; } .mascota-card b { font-size: 1.2rem; }
+    .destacados-fila { grid-auto-columns: 70%; }
+    .product-footer { flex-wrap: wrap; gap: 6px; }
+    .add-btn { padding: 7px 12px; font-size: .82rem; white-space: nowrap; }
+  }
   /* Menú desplegable */
   .menu { max-width: 1100px; margin: 0 auto; position: relative; }
   .menu-barra { display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; }
@@ -231,6 +271,11 @@
 </head>
 <body>
 
+<div class="topbar"><div class="topbar-inner">
+  <span>💬 Atención por WhatsApp: <a href="https://wa.me/5491122442473" target="_blank">+54 9 11 2244-2473</a></span>
+  <span class="opc">🚚 Envíos a domicilio en CABA y AMBA</span>
+  <span class="opc">💳 Pagá con Mercado Pago</span>
+</div></div>
 <header>
   <div class="header-inner">
     <a href="#" class="logo"><img src="logo.png" alt="Mascomida"></a>
@@ -239,6 +284,7 @@
       <button>🔍</button>
     </div>
     <a class="track-link" href="seguimiento.html">📦 Mi pedido</a>
+    <button class="repetir-btn" id="repetirBtn" onclick="volverAPedir()" title="Agrega al carrito lo mismo que tu última compra">🔁 Volver a pedir</button>
     <button class="cart-btn" onclick="toggleCart()">
       🛒 Carrito <span class="cart-count" id="cartCount">0</span>
     </button>
@@ -280,6 +326,15 @@
 </div>
 
 <div id="catalogo" class="section">
+  <div class="section-title">🐾 Buscá por tu mascota</div>
+  <div class="mascotas-grid">
+    <button class="mascota-card perro" onclick="aplicarFiltro({animal:'perro'})"><img src="perro.svg" alt=""><div><b>Perros</b><span>Alimentos, snacks, salud y más ›</span></div></button>
+    <button class="mascota-card gato" onclick="aplicarFiltro({animal:'gato'})"><img src="gato.svg" alt=""><div><b>Gatos</b><span>Alimentos, piedras, salud y más ›</span></div></button>
+  </div>
+  <div class="destacados" id="destacados">
+    <div class="section-title">⭐ Destacados del mes</div>
+    <div class="destacados-fila" id="destacadosFila"></div>
+  </div>
   <div class="section-title">🛍️ Categorías</div>
   <div class="cats-grid">
     <div class="cat-card active" onclick="filterCat('todos')" id="cat-todos"><div class="cat-icon">🛒</div><div class="cat-label">Todo</div></div>
@@ -301,14 +356,9 @@
 
 <div class="brands-section">
   <div class="brands-inner">
-    <div class="section-title" style="justify-content:center;">✨ Nuestras marcas</div>
-    <div class="brands-grid">
-      <div class="brand-chip">Royal Canin</div><div class="brand-chip">Pro Plan</div>
-      <div class="brand-chip">Eukanuba</div><div class="brand-chip">Pedigree</div>
-      <div class="brand-chip">Dog Chow</div><div class="brand-chip">Cat Chow</div>
-      <div class="brand-chip">Vitalcan</div><div class="brand-chip">Old Prince</div>
-      <div class="brand-chip">Excellent</div>
-    </div>
+    <div class="section-title" style="justify-content:center;">✨ Marcas destacadas</div>
+    <div class="brands-grid" id="brandsGrid"></div>
+  </div>
   </div>
 </div>
 
@@ -319,7 +369,13 @@
   <p style="opacity:0.75;font-size:0.85rem;">Panzas llenas, colitas felices 💜</p>
   <p style="margin-top:8px;">📍 Envíos a domicilio en CABA y AMBA</p>
   <p style="margin-top:10px;">📱 <a href="https://wa.me/5491122442473">+54 9 11 2244-2473</a></p>
-  <p style="margin-top:8px;font-size:0.78rem;opacity:0.5;">© 2025 Mascomida · Todos los derechos reservados</p>
+  <div class="footer-links">
+    <div><h5>Tienda</h5><a href="#" onclick="aplicarFiltro({animal:'perro'}); return false">Perros</a><a href="#" onclick="aplicarFiltro({animal:'gato'}); return false">Gatos</a><a href="seguimiento.html">Seguí tu pedido</a></div>
+    <div><h5>Ayuda</h5><a href="entregas.html">Formas de entrega</a><a href="cambios.html">Cambios y devoluciones</a><a href="https://wa.me/5491122442473" target="_blank">Contacto por WhatsApp</a></div>
+    <div><h5>Legales</h5><a href="arrepentimiento.html">Botón de arrepentimiento</a><a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario" target="_blank" rel="noopener">Defensa de las y los consumidores</a><a href="https://buenosaires.gob.ar/defensaconsumidor" target="_blank" rel="noopener">Defensa al consumidor CABA</a></div>
+  </div>
+  <a class="arrepentimiento-btn" href="arrepentimiento.html">Botón de arrepentimiento</a>
+  <p style="margin-top:14px;font-size:0.78rem;opacity:0.5;">© 2026 Mascomida · Todos los derechos reservados</p>
 </footer>
 
 <!-- CARRITO -->
@@ -331,6 +387,16 @@
   </div>
   <div class="cart-footer" id="cartFooter" style="display:none;">
     <div class="cart-total"><span>Total:</span><span id="cartTotal">$0</span></div>
+    <div class="programado">
+      <label for="frecuencia">🔁 ¿Cada cuánto lo necesitás?</label>
+      <select id="frecuencia" onchange="guardarFrecuencia()">
+        <option value="">Una sola vez</option>
+        <option value="30">Envío programado: cada 30 días</option>
+        <option value="45">Envío programado: cada 45 días</option>
+        <option value="60">Envío programado: cada 60 días</option>
+      </select>
+      <small>Con el envío programado te escribimos antes de cada entrega para confirmar. Podés cancelarlo cuando quieras.</small>
+    </div>
     <button class="checkout-btn" onclick="abrirCheckout()">💳 Pagar con Mercado Pago</button>
     <button class="whatsapp-order-btn" onclick="sendWhatsApp()">💬 Pedir por WhatsApp</button>
   </div>
@@ -391,7 +457,7 @@
       products = (await res.json()).map(p => ({
         id: p.id, name: p.nombre, brand: p.marca || '', cat: p.categoria, animal: p.animal,
         desc: p.descripcion || '', kg: p.presentacion || '', price: Number(p.precio),
-        stock: p.stock, imagen_url: p.imagen_url, disponible: p.disponible_proveedor !== false
+        stock: p.stock, imagen_url: p.imagen_url, disponible: p.disponible_proveedor !== false, destacado: !!p.destacado
       }));
       // refrescar carrito guardado con precios actuales
       for (const id in cart) {
@@ -402,6 +468,7 @@
       agrupar();
       updateCartUI();
       renderProducts();
+      iniciarExtras();
       ruta();
     } catch {
       document.getElementById('productsGrid').innerHTML = '<div class="no-results">😕 No pudimos cargar los productos. Probá de nuevo en un rato.</div>';
@@ -454,7 +521,10 @@
     );
     pintarFiltroActivo(filtered.length);
     if (!filtered.length) { grid.innerHTML = '<div class="no-results">😕 No encontramos productos con ese filtro.</div>'; return; }
-    grid.innerHTML = filtered.slice(0, mostrar).map(g => {
+    grid.innerHTML = filtered.slice(0, mostrar).map(tarjeta).join('');
+    if (filtered.length > mostrar) grid.innerHTML += `<div class="no-results"><button class="hero-cta" onclick="mostrar += POR_PAGINA; renderProducts()">Ver más productos (${filtered.length - mostrar})</button></div>`;
+  }
+  function tarjeta(g) {
       const varias = g.variantes.length > 1, p = g.principal;
       return `
       <div class="product-card" onclick="location.hash = '${urlProducto(p.id)}'">
@@ -472,8 +542,6 @@
           </div>
         </div>
       </div>`;
-    }).join('');
-    if (filtered.length > mostrar) grid.innerHTML += `<div class="no-results"><button class="hero-cta" onclick="mostrar += POR_PAGINA; renderProducts()">Ver más productos (${filtered.length - mostrar})</button></div>`;
   }
 
   // ── Etiquetas deducidas del nombre (tipo, edad, tamaño) para el menú
@@ -590,6 +658,46 @@
     const el = document.getElementById('filtroActivo');
     el.style.display = partes.length ? 'flex' : 'none';
     el.innerHTML = partes.length ? `<span>${partes.map(esc).join(' › ')} · ${n} producto${n === 1 ? '' : 's'}</span><button onclick="aplicarFiltro({})">✕ Quitar filtros</button>` : '';
+  }
+
+  // ── Volver a pedir: se guarda la última compra en este dispositivo
+  function guardarUltimoPedido() {
+    try { localStorage.setItem('mc_ultimo', JSON.stringify(Object.values(cart).map(i => ({ id: i.id, qty: i.qty })))); } catch {}
+  }
+  function ultimoPedido() { try { return JSON.parse(localStorage.getItem('mc_ultimo')) || []; } catch { return []; } }
+  function volverAPedir(lista) {
+    lista = lista || ultimoPedido();
+    let ok = 0, falta = 0;
+    for (const { id, qty } of lista) {
+      const p = products.find(x => x.id == id);
+      if (!p || !hayStock(p)) { falta++; continue; }
+      if (!cart[id]) cart[id] = { ...p, qty: 0 };
+      cart[id].qty = Math.min(tope(p), cart[id].qty + Number(qty || 1)); ok++;
+    }
+    updateCartUI();
+    if (ok) { document.getElementById('cartOverlay').classList.add('open'); document.getElementById('cartPanel').classList.add('open'); }
+    showToast(ok ? `🔁 Agregamos ${ok} producto${ok > 1 ? 's' : ''} de tu último pedido${falta ? ` (${falta} sin stock)` : ''}` : '😕 Los productos de tu último pedido no están disponibles');
+  }
+  function guardarFrecuencia() { try { localStorage.setItem('mc_frec', document.getElementById('frecuencia').value); } catch {} }
+  function iniciarExtras() {
+    if (ultimoPedido().length) document.getElementById('repetirBtn').style.display = 'inline-block';
+    try { document.getElementById('frecuencia').value = localStorage.getItem('mc_frec') || ''; } catch {}
+    // link "repetir pedido" desde la página de seguimiento: #repetir=ID:cant,ID:cant
+    const m = /^#repetir=([\d:,]+)/.exec(location.hash);
+    if (m) {
+      history.replaceState(null, '', location.pathname);
+      volverAPedir(m[1].split(',').map(x => { const [id, qty] = x.split(':'); return { id, qty }; }));
+    }
+    // destacados del mes
+    const dest = grupos.filter(g => g.variantes.some(v => v.destacado) && g.disponible);
+    document.getElementById('destacados').style.display = dest.length ? 'block' : 'none';
+    document.getElementById('destacadosFila').innerHTML = dest.map(tarjeta).join('');
+    // marcas destacadas (las de más productos)
+    const marcas = [...new Set(grupos.map(g => g.brand).filter(Boolean))]
+      .map(m => [m, grupos.filter(g => g.brand === m).length]).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    document.getElementById('brandsGrid').innerHTML = marcas.map(([m, n]) =>
+      `<button class="brand-chip" onclick='aplicarFiltro({marca: ${JSON.stringify(normTxt(m))}})'>${esc(m)}<small>${n}</small></button>`).join('');
+    document.querySelector('.brands-section').style.display = marcas.length ? '' : 'none';
   }
 
   // ── Página de producto (#producto/ID)
@@ -761,11 +869,13 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           carrito: Object.values(cart).map(i => ({ id: i.id, qty: i.qty })),
-          cliente: { nombre, telefono, direccion, email: document.getElementById('fEmail').value.trim() }
+          cliente: { nombre, telefono, direccion, email: document.getElementById('fEmail').value.trim() },
+          frecuencia_dias: Number(document.getElementById('frecuencia').value) || null
         })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al crear pedido');
+      guardarUltimoPedido();
       localStorage.removeItem('mc_cart');
       window.location.href = data.checkoutUrl;
     } catch (err) {
@@ -780,7 +890,11 @@
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
     let msg = '🐾 *Hola Mascomida! Quiero hacer un pedido:*\n\n';
     items.forEach(i => { msg += '▪️ ' + i.name + ' (' + i.brand + ') x' + i.qty + ' = $' + (i.price*i.qty).toLocaleString('es-AR') + '\n'; });
-    msg += '\n💰 *Total: $' + total.toLocaleString('es-AR') + '*\n\n¿Pueden confirmar disponibilidad y envío? 🙏';
+    msg += '\n💰 *Total: $' + total.toLocaleString('es-AR') + '*';
+    const frec = document.getElementById('frecuencia').value;
+    if (frec) msg += '\n🔁 *Envío programado: cada ' + frec + ' días*';
+    msg += '\n\n¿Pueden confirmar disponibilidad y envío? 🙏';
+    guardarUltimoPedido();
     window.open('https://wa.me/5491122442473?text=' + encodeURIComponent(msg), '_blank');
   }
 

@@ -222,6 +222,8 @@
         </p>
         ${renderTracker(pedido.estado)}
         <button class="refresh-btn" onclick="cargarPedido('${pedido.id}', null)">🔄 Actualizar estado</button>
+        <a class="refresh-btn" style="display:inline-block;text-decoration:none;margin-left:6px" href="index.html#repetir=${items.map(i => i.id + ':' + i.quantity).join(',')}">🔁 Repetir este pedido</a>
+        ${pedido.frecuencia_dias ? `<p style="margin-top:10px;font-weight:700;color:var(--violeta)">🔁 Envío programado cada ${pedido.frecuencia_dias} días</p>` : ''}
         <br>
         <a href="https://wa.me/5491122442473?text=Hola!%20Quiero%20consultar%20sobre%20mi%20pedido%20${pedido.id}" target="_blank" class="wa-btn">💬 Consultar por WhatsApp</a>
       </div>

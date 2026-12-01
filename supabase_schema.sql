@@ -59,3 +59,18 @@ ALTER TABLE productos ADD COLUMN IF NOT EXISTS ultima_importacion TIMESTAMPTZ;
 -- stock vacío (NULL) = no se controla stock propio
 ALTER TABLE productos ALTER COLUMN stock DROP NOT NULL;
 ALTER TABLE productos ALTER COLUMN stock DROP DEFAULT;
+
+-- ═══════════════ v4: destacados, envío programado, botón de arrepentimiento ═══════════════
+ALTER TABLE productos ADD COLUMN IF NOT EXISTS destacado BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS frecuencia_dias INTEGER;   -- 30 / 45 / 60 = envío programado
+CREATE TABLE IF NOT EXISTS arrepentimientos (
+  id BIGSERIAL PRIMARY KEY,
+  codigo TEXT NOT NULL UNIQUE,
+  nombre TEXT NOT NULL,
+  contacto TEXT NOT NULL,
+  pedido_id TEXT,
+  motivo TEXT,
+  estado TEXT NOT NULL DEFAULT 'pendiente',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE arrepentimientos ENABLE ROW LEVEL SECURITY;

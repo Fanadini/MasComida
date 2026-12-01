@@ -4,6 +4,7 @@
 //   POST /crear-pedido         crea pedido + preferencia de Mercado Pago (público)
 //   POST /webhook              notificaciones de Mercado Pago
 //   GET  /pedido/:id           seguimiento para el cliente (público)
+//   POST /arrepentimiento      botón de arrepentimiento (público)
 //   *    /admin/...            panel admin (header x-admin-key)
 // Secrets necesarios: ADMIN_KEY, MP_ACCESS_TOKEN, FRONTEND_URL
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -19,7 +20,7 @@ const BUCKET = 'productos';
 const ESTADOS = ['pendiente_pago', 'pago_pendiente', 'pagado', 'pago_rechazado',
   'confirmado', 'preparando', 'en_camino', 'entregado', 'cancelado'];
 const CAMPOS_PRODUCTO = ['nombre', 'marca', 'categoria', 'animal', 'descripcion',
-  'presentacion', 'precio', 'stock', 'imagen_url', 'activo', 'costo', 'margen', 'precio_manual'];
+  'presentacion', 'precio', 'stock', 'imagen_url', 'activo', 'costo', 'margen', 'precio_manual', 'destacado'];
 const precioDesde = (costo: number, margen: number) => Math.round(Number(costo) * (1 + Number(margen ?? 35) / 100));
 
 const CORS = {
@@ -64,11 +65,17 @@ async function mp(path: string, init: RequestInit = {}) {
 // ═════════════════════════ PÚBLICO ═════════════════════════
 
 async function productosPublicos() {
-  const { data, error } = await supabase.from('productos')
-    .select('id,nombre,marca,categoria,animal,descripcion,presentacion,precio,stock,imagen_url,disponible_proveedor')
-    .eq('activo', true).gt('precio', 0).not('imagen_url', 'is', null).order('categoria').order('nombre');
-  if (error) throw error;
-  return json(data);
+  const todos: any[] = [];
+  for (let desde = 0; ; desde += 1000) { // PostgREST devuelve hasta 1000 filas por consulta
+    const { data, error } = await supabase.from('productos')
+      .select('id,nombre,marca,categoria,animal,descripcion,presentacion,precio,stock,imagen_url,disponible_proveedor,destacado')
+      .eq('activo', true).gt('precio', 0).not('imagen_url', 'is', null).order('categoria').order('nombre').order('id')
+      .range(desde, desde + 999);
+    if (error) throw error;
+    todos.push(...data);
+    if (data.length < 1000) break;
+  }
+  return json(todos);
 }
 
 async function crearPedido(body: any) {
@@ -98,6 +105,7 @@ async function crearPedido(body: any) {
     id: pedidoId, comprador_nombre: cliente.nombre, comprador_email: cliente.email || null,
     comprador_telefono: cliente.telefono, comprador_direccion: cliente.direccion,
     items, total, estado: 'pendiente_pago',
+    frecuencia_dias: [30, 45, 60].includes(Number(body.frecuencia_dias)) ? Number(body.frecuencia_dias) : null,
   });
   if (dbError) throw dbError;
 
@@ -143,10 +151,25 @@ async function webhook(url: URL, body: any) {
 
 async function pedidoPublico(id: string) {
   const { data } = await supabase.from('pedidos')
-    .select('id,comprador_nombre,comprador_email,comprador_direccion,items,total,estado,created_at,updated_at')
+    .select('id,comprador_nombre,comprador_email,comprador_direccion,items,total,estado,frecuencia_dias,created_at,updated_at')
     .eq('id', id).single();
   if (!data) throw fail(404, 'Pedido no encontrado');
   return json(data);
+}
+
+// Botón de arrepentimiento (Res. 424/2020): registra la solicitud y devuelve un código
+async function arrepentimiento(body: any) {
+  const nombre = String(body?.nombre || '').trim().slice(0, 120);
+  const contacto = String(body?.contacto || '').trim().slice(0, 120);
+  if (!nombre || !contacto) throw fail(400, 'Completá tu nombre y un teléfono o email');
+  const codigo = 'ARR-' + hex(4).toUpperCase();
+  const { error } = await supabase.from('arrepentimientos').insert({
+    codigo, nombre, contacto,
+    pedido_id: String(body.pedido_id || '').trim().slice(0, 40) || null,
+    motivo: String(body.motivo || '').trim().slice(0, 1000) || null,
+  });
+  if (error) throw error;
+  return json({ codigo });
 }
 
 // ═════════════════════════ ADMIN ═════════════════════════
@@ -246,6 +269,18 @@ async function admin(req: Request, ruta: string[], url: URL, body: any) {
 
   if (rec === 'importar-costos' && m === 'POST') return importarCostos(body);
 
+  if (rec === 'arrepentimientos' && m === 'GET') {
+    const { data, error } = await supabase.from('arrepentimientos').select('*').order('created_at', { ascending: false }).limit(200);
+    if (error) throw error;
+    return json(data);
+  }
+  if (rec === 'arrepentimientos' && id && m === 'PATCH') {
+    if (!['pendiente', 'resuelto'].includes(body.estado)) throw fail(400, 'Estado inválido');
+    const { data, error } = await supabase.from('arrepentimientos').update({ estado: body.estado }).eq('id', id).select().single();
+    if (error) throw error;
+    return json(data);
+  }
+
   if (rec === 'imagenes' && m === 'POST') {
     const mm = /^data:(image\/(png|jpe?g|webp));base64,(.+)$/.exec(body.contenido || '');
     if (!mm) throw fail(400, 'Formato de imagen no soportado (usá JPG, PNG o WEBP)');
@@ -334,6 +369,7 @@ Deno.serve(async (req) => {
     if (r0 === 'crear-pedido' && req.method === 'POST') return await crearPedido(body);
     if (r0 === 'webhook') return await webhook(url, body);
     if (r0 === 'pedido' && r1 && req.method === 'GET') return await pedidoPublico(r1);
+    if (r0 === 'arrepentimiento' && req.method === 'POST') return await arrepentimiento(body);
     if (r0 === 'admin') return await admin(req, ruta.slice(1), url, body);
     if (!r0 || r0 === 'health') return json({ status: 'Mascomida API OK 🐾' });
     throw fail(404, 'Ruta no encontrada');

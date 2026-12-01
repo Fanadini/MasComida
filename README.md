@@ -10,7 +10,9 @@ Tienda online + panel de administración.
 |---|---|
 | `index.html` | Tienda (catálogo, carrito, Mercado Pago o WhatsApp) |
 | `seguimiento.html?pedido=MC-XXXX` | Seguimiento del pedido |
-| `admin.html` | Admin: ventas, pedidos, productos, imágenes, lista del proveedor |
+| `admin.html` | Admin: ventas, pedidos, productos, imágenes, lista del proveedor, envíos programados, arrepentimientos |
+| `entregas.html`, `cambios.html` | Formas de entrega y Cambios y devoluciones |
+| `arrepentimiento.html` | Botón de arrepentimiento (genera código de solicitud) |
 
 ## Configuración (Supabase → Edge Functions → Secrets)
 - `ADMIN_KEY`: clave para entrar al admin.

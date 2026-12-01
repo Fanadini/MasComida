@@ -149,6 +149,8 @@
     <section class="vista on" id="v-resumen">
       <div class="kpis" id="kpis"></div>
       <div class="panel"><h3>⏳ Pedidos para preparar</h3><div id="porPreparar"></div></div>
+      <div class="panel"><h3>🔁 Envíos programados</h3><div id="programados"></div></div>
+      <div class="panel"><h3>↩️ Solicitudes de arrepentimiento</h3><div id="arrepentimientos"></div></div>
       <div class="panel"><h3>⚠️ Stock bajo (5 o menos)</h3><div id="stockBajo"></div></div>
     </section>
 
@@ -182,7 +184,7 @@
         </select>
         <select id="fVis" onchange="renderProductos()">
           <option value="">Todos</option><option value="visibles">Visibles en tienda</option><option value="ocultos">Ocultos</option>
-          <option value="sinprov">Sin stock del proveedor</option><option value="manual">Con precio manual</option>
+          <option value="sinprov">Sin stock del proveedor</option><option value="manual">Con precio manual</option><option value="destacados">⭐ Destacados del mes</option>
         </select>
         <button class="btn sm sec" onclick="visibilidadFiltrados(true)">👁 Mostrar filtrados</button>
         <button class="btn sm sec" onclick="visibilidadFiltrados(false)">🙈 Ocultar filtrados</button>
@@ -309,7 +311,7 @@
       await api('/ping');
       sessionStorage.setItem('mc_admin', clave);
       $('login').style.display = 'none'; $('app').style.display = 'block';
-      await Promise.all([cargarPedidos(), cargarProductos()]);
+      await Promise.all([cargarPedidos(), cargarProductos(), cargarArrepentimientos()]);
       setInterval(cargarPedidos, 60000);
     } catch (err) { $('loginErr').textContent = clave ? 'Clave incorrecta o servidor no disponible' : ''; }
   }
@@ -322,7 +324,30 @@
   $('fEstado').innerHTML += Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 
   // ── Resumen
+  // Próxima entrega de un pedido programado = fecha del pedido + frecuencia (se reprograma al repetir)
+  const proximoEnvio = p => new Date(new Date(p.created_at).getTime() + p.frecuencia_dias * 864e5);
+  let arrepentimientos = [];
+  async function cargarArrepentimientos() {
+    try { arrepentimientos = await api('/arrepentimientos'); renderResumen(); } catch (e) { arrepentimientos = []; }
+  }
+  async function resolverArrepentimiento(id) {
+    try {
+      const upd = await api('/arrepentimientos/' + id, { method:'PATCH', body: JSON.stringify({ estado: 'resuelto' }) });
+      arrepentimientos = arrepentimientos.map(a => a.id === id ? upd : a); renderResumen(); toast('✅ Marcada como resuelta');
+    } catch (e) { toast('❌ ' + e.message); }
+  }
   function renderResumen() {
+    const prog = pedidos.filter(p => p.frecuencia_dias && !['cancelado', 'pago_rechazado'].includes(p.estado))
+      .sort((a, b) => proximoEnvio(a) - proximoEnvio(b));
+    $('programados').innerHTML = prog.length ? prog.map(p => {
+      const dias = Math.ceil((proximoEnvio(p) - Date.now()) / 864e5);
+      return `<div class="det-row" style="cursor:pointer" onclick="verPedido('${esc(p.id)}')"><span>${esc(p.comprador_nombre)} · cada ${p.frecuencia_dias} días · ${esc(p.id)}</span>
+        <span style="${dias <= 3 ? 'color:var(--bad);font-weight:800' : ''}">${dias < 0 ? 'vencido hace ' + (-dias) + ' días' : dias === 0 ? 'hoy' : 'en ' + dias + ' días'} (${proximoEnvio(p).toLocaleDateString('es-AR')})</span></div>`;
+    }).join('') : '<div class="vacio">Todavía no hay envíos programados</div>';
+    const arr = arrepentimientos.filter(a => a.estado === 'pendiente');
+    $('arrepentimientos').innerHTML = arr.length ? arr.map(a => `<div class="det-row"><span><b>${esc(a.codigo)}</b> · ${esc(a.nombre)} · ${esc(a.contacto)}${a.pedido_id ? ' · pedido ' + esc(a.pedido_id) : ''}${a.motivo ? '<br><small>' + esc(a.motivo) + '</small>' : ''}</span>
+      <span><small>${fecha(a.created_at)}</small> <button class="btn sm sec" onclick="resolverArrepentimiento(${a.id})">Resuelta</button></span></div>`).join('')
+      : '<div class="vacio">Sin solicitudes pendientes 👍</div>';
     const hoy = new Date(); hoy.setHours(0,0,0,0);
     const mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
     const vendidos = pedidos.filter(p => VENDIDO.includes(p.estado));
@@ -358,7 +383,7 @@
         <td><b>${esc(p.id)}</b></td><td>${fecha(p.created_at)}</td>
         <td>${esc(p.comprador_nombre)}<br><small style="color:var(--suave)">${esc(p.comprador_telefono)}</small></td>
         <td><small>${(p.items || []).map(i => `${i.quantity}× ${esc(i.title)}`).join('<br>')}</small></td>
-        <td class="num"><b>${plata(p.total)}</b></td><td>${chip(p.estado)}</td>
+        <td class="num"><b>${plata(p.total)}</b></td><td>${chip(p.estado)}${p.frecuencia_dias ? `<br><small style="color:var(--violeta);font-weight:700">🔁 cada ${p.frecuencia_dias} días</small>` : ''}</td>
       </tr>`).join('') : '<tr><td colspan="6" class="vacio">No hay pedidos</td></tr>';
   }
   function verPedido(id) {
@@ -373,6 +398,7 @@
       <div class="det-row"><span>Teléfono</span><span>${esc(p.comprador_telefono)}</span></div>
       <div class="det-row"><span>Email</span><span>${esc(p.comprador_email || '—')}</span></div>
       <div class="det-row"><span>Dirección</span><span style="text-align:right">${esc(p.comprador_direccion)}</span></div>
+      ${p.frecuencia_dias ? `<div class="det-row"><span>Envío programado</span><span><b>🔁 cada ${p.frecuencia_dias} días</b> · próximo ${proximoEnvio(p).toLocaleDateString('es-AR')}</span></div>` : ''}
       <div class="det-row"><span>Pago MP</span><span>${esc(p.mp_status || '—')} ${p.mp_payment_id ? '· #' + esc(p.mp_payment_id) : ''}</span></div>
       <div class="items">${(p.items || []).map(i => `<div><span>${i.quantity}× ${esc(i.title)}</span><span>${plata(i.unit_price * i.quantity)}</span></div>`).join('')}
         <div class="tot"><span>Total</span><span>${plata(p.total)}</span></div></div>
@@ -413,7 +439,7 @@
       (!cat || p.categoria === cat) &&
       (!img || (img === "con") === !!p.imagen_url) &&
       (!vis || (vis === 'visibles' && p.activo) || (vis === 'ocultos' && !p.activo) ||
-        (vis === 'sinprov' && !p.disponible_proveedor) || (vis === 'manual' && p.precio_manual)));
+        (vis === 'sinprov' && !p.disponible_proveedor) || (vis === 'manual' && p.precio_manual) || (vis === 'destacados' && p.destacado)));
   }
   function renderProductos() {
     const lista = filtrarProductos();
@@ -430,6 +456,7 @@
         <td class="num"><input class="inline ${p.stock !== null && p.stock <= 5 ? 'stock-bajo' : ''}" type="number" min="0" value="${p.stock ?? ''}" placeholder="—" onchange="cambioRapido(${p.id}, 'stock', this)" style="width:70px"></td>
         <td><input type="checkbox" ${p.activo ? 'checked' : ''} onchange="cambioRapido(${p.id}, 'activo', this)" style="width:auto"></td>
         <td style="white-space:nowrap"><button class="btn sm sec" onclick="editarProducto(${p.id})">Editar</button>
+          <button class="btn sm ${p.destacado ? 'amar' : 'sec'}" title="${p.destacado ? 'Quitar de destacados' : 'Destacar en la tienda'}" onclick="cambioRapido(${p.id}, 'destacado', this)">${p.destacado ? '⭐' : '☆'}</button>
           <button class="btn sm peligro" onclick="borrarProducto(${p.id})">🗑</button></td>
       </tr>`).join('') : '<tr><td colspan="10" class="vacio">No hay productos</td></tr>';
     const marcas = [...new Set(productos.map(p => p.marca).filter(Boolean))].sort();
@@ -444,6 +471,7 @@
   }
   async function cambioRapido(id, campo, el) {
     const body = campo === 'activo' ? { activo: el.checked } : campo === 'auto' ? { precio_manual: false }
+      : campo === 'destacado' ? { destacado: !productos.find(p => p.id === id).destacado }
       : campo === 'stock' ? { stock: el.value === '' ? null : Number(el.value) } : { [campo]: Number(el.value) };
     try {
       const upd = await api('/productos/' + id, { method:'PUT', body: JSON.stringify(body) });
